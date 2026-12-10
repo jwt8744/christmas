@@ -216,10 +216,10 @@ function Keepsakes({progress}: {progress:Progress}) {
   </>
 }
 
-function photoPosition(i:number,count:number) {
+function photoPosition(i:number,count:number,id:string) {
   const t=count===1?0.51:0.81-0.71*i/(count-1)
   const y=BASE+t*(TIP-BASE)
-  const angle=-0.57+i*2.40
+  const angle=id==='taotao-postcard'?0:-0.57+i*2.40
   const radius=radiusAt(y)+0.16
   return {angle,position:new THREE.Vector3(Math.sin(angle)*radius,y,Math.cos(angle)*radius)}
 }
@@ -287,7 +287,7 @@ function Frame({photo,index,count,progress,active,onSelect}: {photo:Photo;index:
   },[])
   useEffect(()=>()=>backTexture.dispose(),[backTexture])
   const texture=usePaperTexture(photo)
-  const {angle,position}=useMemo(()=>photoPosition(index,count),[index,count])
+  const {angle,position}=useMemo(()=>photoPosition(index,count,photo.id),[index,count,photo.id])
   const target=useMemo(()=>new THREE.Vector3(Math.sin(angle)*2.65,position.y*1.27,Math.cos(angle)*2.12),[angle,position])
   const normal=useMemo(()=>new THREE.Vector3(),[]), world=useMemo(()=>new THREE.Vector3(),[])
   const width=count>10?0.35:0.47, height=width*376/320
@@ -340,7 +340,7 @@ function TreeWorld(props:TreeSceneProps) {
   const callbacks=useRef(props)
   callbacks.current=props
   const localCamera=useMemo(()=>new THREE.Vector3(),[])
-  const mounts=useMemo(()=>props.photos.map((photo,i)=>({id:photo.id,...photoPosition(i,props.photos.length)})),[props.photos])
+  const mounts=useMemo(()=>props.photos.map((photo,i)=>({id:photo.id,...photoPosition(i,props.photos.length,photo.id)})),[props.photos])
   useEffect(()=>{
     const query=matchMedia('(prefers-reduced-motion: reduce)')
     const change=()=>setStill(query.matches)

@@ -29,11 +29,12 @@ function Help({onClose}:{onClose:()=>void}) {
       <dt><Icon name="hand"/>用手势</dt><dd>点右上角的手掌并允许使用前置摄像头。张开手掌让星光散开，握拳重新成树。移动手掌可以转动树，捏合拇指和食指可以打开或收回正面的照片。</dd>
     </dl>
     <p>摄像头画面只在你的设备上识别。</p>
+    <p className="music-credit">配乐 · <a href="https://soundcloud.com/ansonseabra/christmas-list" target="_blank" rel="noreferrer">Anson Seabra《Christmas List》</a></p>
   </dialog>
 }
 
 export default function App() {
-  const {photos,updatePhoto,exportAlbum} = useAlbum()
+  const {photos,updatePhoto,exportAlbum,importAlbum} = useAlbum()
   const [scattered,setScattered] = useState(false)
   const [showPhotos,setShowPhotos] = useState(true)
   const [activeId,setActiveId] = useState<string|null>(null)
@@ -81,7 +82,9 @@ export default function App() {
     })
   }
   function openFront() {
-    const id=photos.find(p=>p.id===front.current)?.id ?? photos[0]?.id
+    const id = photos.find(p => p.id === front.current)?.id
+      ?? photos.find(p => p.id === 'taotao-postcard')?.id
+      ?? photos[0]?.id
     if (id) {lastPointer.current=null;setShowPhotos(true);openPhoto(id)}
   }
   function advance(step:number) {
@@ -133,6 +136,6 @@ export default function App() {
     {gestures.status!=='off' && !noticeHidden && <div className="hand-note" role="status"><span>{gestures.message || '正在开启手势…'}{gestures.status==='active'&& <small>张手散开 · 握拳成树 · 捏合看照片</small>}</span>
       <button className="small-round" aria-label="收起手势提示" onClick={()=>setNoticeHidden(true)}><Icon name="close" size={15}/></button></div>}
     {help && <Help onClose={()=>setHelp(false)}/>}
-    {active && <PhotoDialog photo={active} origin={photoOrigin.current} closing={closing} onAfterClose={finishClose} onClose={closePhoto} onNext={()=>advance(1)} onPrevious={()=>advance(-1)} onSave={(src,caption)=>updatePhoto(active.id,src,caption)} onExport={exportAlbum}/>}
+    {active && <PhotoDialog photo={active} origin={photoOrigin.current} closing={closing} onAfterClose={finishClose} onClose={closePhoto} onNext={()=>advance(1)} onPrevious={()=>advance(-1)} onSave={(src,caption)=>updatePhoto(active.id,src,caption)} onExport={exportAlbum} onImport={importAlbum}/>}
   </main>
 }

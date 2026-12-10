@@ -212,7 +212,8 @@ export default function FlatTree(props: Props) {
       })
       let frontScore=-Infinity,nextFront=''
       if(p.showPhotos) p.photos.forEach((photo,i)=>{
-        const t=p.photos.length===1?.51:.81-.71*i/(p.photos.length-1), y=base+t*(tip-base),a=-.57+i*2.4
+        const t=p.photos.length===1?.51:.81-.71*i/(p.photos.length-1), y=base+t*(tip-base)
+        const a=photo.id==='taotao-postcard'?0:-.57+i*2.4
         const facing=Math.cos(a+angle)
         if(facing>frontScore){frontScore=facing;nextFront=photo.id}
         if(photo.id===p.activeId || facing<.04)return

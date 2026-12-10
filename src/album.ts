@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { renderAlbum } from './exportAlbum'
 
 export type AlbumPhoto = { id: string; src: string; caption: string; alt?: string }
-type Overrides = Record<string, Pick<AlbumPhoto, 'src' | 'caption'>>
+type Overrides = Record<string, Pick<AlbumPhoto, 'src' | 'caption' | 'alt'> & { imported?: boolean }>
 const albumUrl = new URL(import.meta.env.BASE_URL + 'christmas-album.json', document.baseURI)
 const storageKey = 'christmas.polaroids.v1:' + albumUrl.pathname
 const embeddedPhoto = /^data:image\/(?:jpeg|png|webp);base64,[\da-z+/=]+$/i
@@ -19,9 +20,10 @@ const defaults = [
   ['cottage', '雪下得再大，也有人给你留着灯。'],
   ['cocoa', '再坐一会儿吧，可可还热着。'],
   ['postbox', '要是雪花也能寄信，就好啦。'],
+  ['taotao-postcard', '我们的第一个圣诞', '涛涛的圣诞明信片：宝宝，这是我们一起过的第一个圣诞！爱你～　涛涛'],
   ['parcel', '这一份，偷偷给你留的。'],
   ['forest', '明年还想和你一起踩新雪。'],
-].map(([id, caption]): AlbumPhoto => ({ id, src: resolvePhotoSource('photos/' + id + '.jpg'), caption }))
+].map(([id, caption, alt]): AlbumPhoto => ({ id, src: resolvePhotoSource('photos/' + id + '.jpg'), caption, alt }))
 
 function parseAlbum(json: unknown): AlbumPhoto[] {
   if (!json || typeof json !== 'object' || !('photos' in json) || !Array.isArray(json.photos)) {
@@ -47,10 +49,20 @@ function readOverrides(): Overrides {
     return Object.fromEntries(Object.entries(raw).flatMap(([id, entry]) => {
       if (!entry || typeof entry !== 'object' || !('src' in entry) || typeof entry.src !== 'string' ||
           !('caption' in entry) || typeof entry.caption !== 'string') return []
-      return [[id, { src: resolvePhotoSource(entry.src), caption: entry.caption.slice(0, 80) }]]
+      return [[id, { src: resolvePhotoSource(entry.src), caption: entry.caption.slice(0, 80),
+        alt: 'alt' in entry && typeof entry.alt === 'string' ? entry.alt : undefined,
+        imported: 'imported' in entry && entry.imported === true }]]
     }))
   } catch {
     return {}
+  }
+}
+
+function saveOverrides(next: Overrides) {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(next))
+  } catch {
+    throw new Error('浏览器存储空间不足或已被关闭，请换用较小的照片或允许本地存储后再保存。')
   }
 }
 
@@ -78,39 +90,70 @@ export function useAlbum() {
     return () => controller.abort()
   }, [])
 
-  const photos = useMemo(() => basePhotos.map(photo => {
-    const edit = Object.hasOwn(overrides, photo.id) ? overrides[photo.id] : null
-    if (!edit) return photo
-    return { ...photo, ...edit, alt: edit.src === photo.src ? photo.alt : undefined }
-  }), [basePhotos, overrides])
-  const updatePhoto = useCallback((id: string, src: string, caption: string) => {
-    const next = { ...overrides, ...readOverrides(), [id]: { src: resolvePhotoSource(src), caption: caption.trim().slice(0, 80) } }
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next))
-    } catch {
-      throw new Error('浏览器存储空间不足或已被关闭，请换用较小的照片或允许本地存储后再保存。')
+  const photos = useMemo(() => {
+    const resolved = basePhotos.map(photo => {
+      const edit = Object.hasOwn(overrides, photo.id) ? overrides[photo.id] : null
+      if (!edit) return photo
+      return { ...photo, src: edit.src, caption: edit.caption, alt: edit.alt ?? (edit.src === photo.src ? photo.alt : undefined) }
+    })
+    const ids = new Set(basePhotos.map(photo => photo.id))
+    for (const [id, edit] of Object.entries(overrides)) {
+      if (edit.imported && !ids.has(id)) resolved.push({ id, src: edit.src, caption: edit.caption, alt: edit.alt })
     }
+    return resolved
+  }, [basePhotos, overrides])
+  const updatePhoto = useCallback((id: string, src: string, caption: string) => {
+    const next = { ...overrides, ...readOverrides() }
+    const previous = Object.hasOwn(next, id) ? next[id] : undefined
+    next[id] = { src: resolvePhotoSource(src), caption: caption.trim().slice(0, 80), imported: previous?.imported, alt: previous?.src === src ? previous.alt : undefined }
+    saveOverrides(next)
     setOverrides(next)
   }, [overrides])
 
-  async function exportAlbum() {
+  async function importAlbum(file: File) {
+    let input: unknown
+    try {
+      input = JSON.parse((await file.text()).replace(/^\uFEFF/, ''))
+    } catch {
+      throw new Error('请选之前导出的 christmas-album.json 备份。')
+    }
+    const imported = parseAlbum(input)
+    const next: Overrides = Object.assign(Object.create(null), overrides, readOverrides())
+    for (const photo of imported) {
+      if (!embeddedPhoto.test(photo.src)) throw new Error('请选择包含照片的 JSON 备份。')
+      const check = new Image()
+      check.src = photo.src
+      try { await check.decode() } catch { throw new Error('备份里有一张无法打开的照片。') }
+      next[photo.id] = { src: photo.src, caption: photo.caption, alt: photo.alt, imported: true }
+    }
+    saveOverrides(next)
+    setOverrides(next)
+  }
+
+  async function exportAlbum(format: 'photo' | 'json' = 'photo') {
     const embedded = await Promise.all(photos.map(async photo => {
       if (embeddedPhoto.test(photo.src)) return photo
       const response = await fetch(photo.src)
       if (!response.ok) throw new Error('有一张照片没能读到，请再试一次。')
-      return { ...photo, src: await readDataUrl(await response.blob()) }
+      const src = await readDataUrl(await response.blob())
+      if (!embeddedPhoto.test(src)) throw new Error('有一张图片格式不受支持，请换成 JPG、PNG 或 WebP。')
+      return { ...photo, src }
     }))
     const download = document.createElement('a')
-    const href = URL.createObjectURL(new Blob([JSON.stringify({ photos: embedded })], { type: 'application/json' }))
+    const result = format === 'json'
+      ? { blob: new Blob([JSON.stringify({ photos: embedded })], { type: 'application/json' }), extension: 'json' as const }
+      : await renderAlbum(embedded)
+    const href = URL.createObjectURL(result.blob)
     download.href = href
-    download.download = 'christmas-album.json'
+    download.download = result.extension === 'json' ? 'christmas-album.json' : '冬日邮局-圣诞相册.' + result.extension
     document.body.append(download)
     download.click()
     download.remove()
     window.setTimeout(() => URL.revokeObjectURL(href), 60_000)
+    return result
   }
 
-  return { photos, updatePhoto, exportAlbum }
+  return { photos, updatePhoto, exportAlbum, importAlbum }
 }
 
 export async function preparePhoto(file: File): Promise<string> {
