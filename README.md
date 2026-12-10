@@ -2,6 +2,8 @@
 
 给你的一棵圣诞树。树上的五张拍立得可以翻看，也可以换成你想送给对方的照片和留言。
 
+[打开公开圣诞礼物](https://winter-post-christmas-jwt.quirkydogwood2.chatgpt.site/)
+
 ## 本地预览
 
 使用 Node.js 22.12 或更新版本，在仓库目录运行以下命令。
