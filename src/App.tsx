@@ -117,7 +117,7 @@ export default function App() {
       </Suspense>
     </div>
     <section className="dedication" aria-label="圣诞贺词">
-      <h1 lang="en"><span>Merry</span> <em>Christmas</em></h1>
+      <h1 className="greeting" lang="en"><span>Merry</span> <span>Christmas</span></h1>
       <div className="gold-rule" aria-hidden="true"><i/><b>✦</b><i/></div>
       <p>给你的一棵圣诞树。<br/>愿这个冬天，总有一盏灯为你亮着。</p>
       <button ref={mainButton} className="open-album" onClick={openFront}><Icon name="photo" size={21}/>拆开照片</button>
