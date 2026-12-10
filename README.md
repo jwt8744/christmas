@@ -2,7 +2,7 @@
 
 给你的一棵圣诞树。树上的五张拍立得可以翻看，也可以换成你想送给对方的照片和留言。
 
-[打开公开圣诞礼物](https://winter-post-christmas-jwt.quirkydogwood2.chatgpt.site/)
+[打开公开圣诞礼物](https://jwt8744.github.io/christmas/)
 
 ## 本地预览
 
@@ -16,6 +16,8 @@ npm run dev
 打开终端显示的本地地址。运行 `npm run build` 生成静态网站，`npm run preview` 可预览构建结果。发布时将 `dist` 目录放到 HTTPS 静态托管即可。字体、配图、手势模型和 WebAssembly 运行时均由本站提供。
 
 ## 玩法
+
+- 点右上角「听首歌」（手机上是音符）打开 Anson Seabra 的《Christmas List》。可以在播放器里暂停，收起面板继续看树。默认使用网易云音乐，也可以切换到歌手的 SoundCloud 播放器。
 
 - 拖动树身旋转，鼠标滚轮或双指缩放。「散作星光」和「聚成圣诞树」切换两种形态。
 - 点击树上的照片，或按「拆开照片」取下当前朝向正面的相框。点大照片收回，左右按钮或方向键翻页，Esc 关闭。

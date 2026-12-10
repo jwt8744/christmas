@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { useAlbum } from './album'
 import { Icon, PostalMark, Starlight } from './Marks'
 import PhotoDialog from './PhotoDialog'
+import MusicPlayer from './MusicPlayer'
 import { useHandGestures } from './useHandGestures'
 
 const TreeScene = lazy(() => import('./TreeScene'))
@@ -97,6 +98,7 @@ export default function App() {
     <header className="masthead">
       <div className="wordmark"><PostalMark/><div><span>冬日邮局</span><small>WINTER POST</small></div></div>
       <div className="header-actions">
+        <MusicPlayer/>
         <button className={'camera-button'+(handRunning?' is-on':'')} aria-pressed={handRunning}
           onClick={()=>{setNoticeHidden(false); if(handRunning) gestures.stop(); else gestures.start()}}>
           <Icon name="hand" size={17}/><span>{handLabel}</span>
