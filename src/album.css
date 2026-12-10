@@ -1,0 +1,110 @@
+.album-dialog {
+  --paper: #f6f0df;
+  --ink: #28312a;
+  --muted-paper: #dbd1b6;
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  border: 0;
+  color: var(--paper);
+  background: transparent;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+.album-dialog[open] { display: flex; }
+.album-dialog::backdrop {
+  background: rgba(0, 13, 9, .84); backdrop-filter: blur(5px);
+  animation: album-shade-in .32s cubic-bezier(.22, 1, .36, 1) both;
+}
+.album-dialog[data-closing=true]::backdrop { animation: album-shade-out .245s cubic-bezier(.46,.02,.72,.97) both; }
+.album-dialog[data-closing=true] .album-content { pointer-events: none; }
+.album-dialog .album-topline, .album-dialog .album-controls, .album-dialog .album-export {
+  transition: opacity .15s cubic-bezier(.22, 1, .36, 1);
+}
+.album-dialog[data-closing=true] :is(.album-topline, .album-controls, .album-export) { opacity: 0; }
+.album-dialog *, .album-dialog *::before, .album-dialog *::after { box-sizing: border-box; }
+.album-dialog button, .album-dialog textarea, .album-dialog input { font: inherit; }
+.album-dialog button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.album-dialog button:disabled { cursor: wait; opacity: .6; }
+.album-dialog :focus-visible { outline: 2px solid #f7d994; outline-offset: 4px; }
+.album-content {
+  width: min(420px, calc(100vw - 48px), max(280px, calc(100dvh - 238px)));
+  margin: auto;
+  color: var(--paper);
+  font: 15px/1.55 -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+.album-topline, .album-controls, .album-editor-actions { display: flex; align-items: center; justify-content: space-between; }
+.album-topline { margin-bottom: 12px; }
+.album-topline > span { font: 400 15px/1.4 'Songti SC', SimSun, serif; letter-spacing: .08em; }
+.album-icon, .album-edit-link, .album-link, .album-export button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: 0; background: transparent; color: inherit; padding: 8px; min-height: 44px;
+}
+.album-icon { width: 44px; border: 1px solid rgb(245 232 201 / .3); border-radius: 50%; }
+.album-dialog .album-icon:hover, .album-dialog .album-edit-link:hover, .album-export button:hover { color: white; background: rgb(246 240 223 / .10); }
+.album-print {
+  display: block; width: 100%; padding: 4.2% 4.2% 0;
+  border: 0; border-radius: 2px; background: var(--paper); color: var(--ink);
+  box-shadow: 0 14px 54px rgba(0, 0, 0, .4);
+  transform: rotate(-1.5deg);
+}
+.album-print img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; filter: saturate(.95); }
+.album-caption {
+  display: grid; align-content: center; min-height: 64px; padding: 12px 4px 16px;
+  font: 500 clamp(15px, 3.8vw, 20px)/1.45 'Kaiti SC', STKaiti, KaiTi, 'Songti SC', serif;
+  white-space: pre-line; overflow-wrap: anywhere;
+}
+.album-controls { margin-top: 24px; }
+.album-edit-link { border-radius: 8px; }
+.album-export { color: var(--muted-paper); text-align: center; font-size: 13px; }
+.album-export button { min-height: 36px; font-size: 13px; border-radius: 6px; }
+.album-export p { margin: 2px auto 0; max-width: 30ch; }
+.album-export p:empty { display: none; }
+.album-editor {
+  padding: 24px; border-radius: 5px; color: var(--ink); background: var(--paper);
+  box-shadow: 0 14px 54px rgb(0 0 0 / .35);
+}
+.album-editor h2 { font: 500 24px/1.3 'Songti SC', SimSun, serif; margin: 0 0 16px; color: var(--ink); }
+.album-file {
+  display: block; position: relative; width: min(100%, 200px, max(100px, 26dvh)); margin: 0 auto 20px;
+  overflow: hidden; cursor: pointer;
+}
+.album-file img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+.album-file span {
+  position: absolute; inset: auto 0 0; padding: 6px; color: #fff; background: rgba(0, 16, 10, .78); text-align: center; font-weight: 500;
+}
+.album-file input { opacity: 0; position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+.album-file:focus-within { outline: 2px solid #784d17; outline-offset: 3px; }
+.album-field { display: grid; gap: 8px; color: #313e34; }
+.album-field textarea {
+  resize: vertical; width: 100%; min-height: 72px; max-height: 180px; border: 1px solid #9eaa9f;
+  border-radius: 4px; padding: 8px 12px; color: var(--ink); background: #fffdf4; font-size: 16px;
+}
+.album-editor :focus-visible { outline-color: #825c2e; }
+.album-note, .album-error { margin: 8px 0; color: #505e51; font-size: 13px; }
+.album-error { color: #91391e; }
+.album-editor-actions { justify-content: flex-end; gap: 12px; margin-top: 16px; }
+.album-save {
+  padding: 10px 17px; min-height: 44px; border: 0; border-radius: 6px; background: #1b4535; color: #fffdf3;
+}
+.album-save:hover { background: #2d5947; }
+@keyframes album-shade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes album-shade-out { from { opacity: 1; } to { opacity: 0; } }
+@media (max-height: 560px) and (orientation: landscape) {
+  .album-topline { margin-bottom: 6px; }
+  .album-topline .album-icon { height: 36px; min-height: 36px; width: 36px; }
+  .album-controls { margin-top: 10px; }
+  .album-caption { min-height: 40px; padding: 8px 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .album-dialog::backdrop, .album-dialog[data-closing=true]::backdrop { animation: none; }
+  .album-dialog :is(.album-topline, .album-controls, .album-export) { transition: none; }
+}

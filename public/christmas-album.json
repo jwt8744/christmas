@@ -1,0 +1,9 @@
+{
+  "photos": [
+    { "id": "cottage", "src": "photos/cottage.jpg", "caption": "雪下得再大，也有人给你留着灯。", "alt": "夜雪里亮着暖黄色窗灯的小木屋" },
+    { "id": "cocoa", "src": "photos/cocoa.jpg", "caption": "再坐一会儿吧，可可还热着。", "alt": "雪天窗台上的热可可和红围巾" },
+    { "id": "postbox", "src": "photos/postbox.jpg", "caption": "要是雪花也能寄信，就好啦。", "alt": "雪后小路边覆着白雪的红邮筒" },
+    { "id": "parcel", "src": "photos/parcel.jpg", "caption": "这一份，偷偷给你留的。", "alt": "松枝旁用红缎带系好的牛皮纸礼物" },
+    { "id": "forest", "src": "photos/forest.jpg", "caption": "明年还想和你一起踩新雪。", "alt": "晨光穿过雪后松林的小径" }
+  ]
+}
