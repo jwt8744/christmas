@@ -3,22 +3,48 @@ import { ArrayBufferTarget, Muxer } from './vendor/muxer.js'
 const FPS = 24
 const AAC_WORKER = new URL('./vendor/aac.js', import.meta.url)
 const MOVIE_WORKER = new URL('./vendor/movie-worker.js', import.meta.url)
-const COVER_WORKER = new URL('./vendor/cover-worker.js', import.meta.url)
+const COVER_WORKER = new URL('./vendor/cover-worker.js?v=2', import.meta.url)
 
-function encodeCover(canvas) {
+/**
+ * Snapshot the pixels now so the caller can release its full-size canvas.
+ * Cache this Promise by photo + crop revision, never by dimensions alone.
+ */
+export async function prepareCover(canvas, onProgress = () => {}) {
   const { width, height } = canvas
+  if (!width || !height || width % 2 || height % 2) throw new Error('封面尺寸不正确。')
+  onProgress(0, '正在读取照片')
   const rgba = canvas.getContext('2d').getImageData(0, 0, width, height).data
+  onProgress(0.15, '正在加载封面编码器')
   const worker = new Worker(COVER_WORKER)
   let timer
-  return new Promise((resolve, reject) => {
-    timer = setTimeout(() => reject(new Error('封面处理超时，请检查网络后重试。')), 60000)
-    worker.onerror = () => reject(new Error('封面处理模块加载失败，请检查网络后重试。'))
-    worker.onmessage = ({ data }) => data.error ? reject(new Error(data.error)) : resolve(data)
-    worker.postMessage({ width, height, rgba }, [rgba.buffer])
+  const cover = await new Promise((resolve, reject) => {
+    function timeout(message) {
+      clearTimeout(timer)
+      timer = setTimeout(() => reject(new Error(message)), 15000)
+    }
+    timeout('封面编码器加载超时，请检查网络后重试，或先保存原声。')
+    worker.onerror = worker.onmessageerror = () => reject(new Error('封面编码器加载失败，请检查网络后重试。'))
+    worker.onmessage = ({ data }) => {
+      if (data.type === 'progress') {
+        timeout('封面处理超时，可以重新合成或先保存原声。')
+        onProgress(data.ratio, data.text)
+      } else if (data.error) reject(new Error(data.error))
+      else {
+        try {
+          resolve(data.type === 'avc' ?
+            {key: data.key, description: withColorInfo(data.description)} : readCover(data))
+        } catch (error) {
+          reject(error)
+        }
+      }
+    }
+    worker.postMessage({ width, height, rgba, protocol: 2 }, [rgba.buffer])
   }).finally(() => {
     clearTimeout(timer)
     worker.terminate()
   })
+  onProgress(1, '封面已就绪')
+  return { width, height, ...cover }
 }
 
 // Read the two payloads from our own single-frame encoder output. Search for
@@ -89,7 +115,7 @@ function encodeAudio(samples, sampleRate, progress) {
       worker.postMessage({ id: id++, command: { type, data } }, transfer)
     function watchdog() {
       clearTimeout(timer)
-      timer = setTimeout(() => reject(new Error('声音处理超时，请重试。')), 60000)
+      timer = setTimeout(() => reject(new Error('声音处理超时，请重试。')), ctx ? 30000 : 15000)
     }
 
     function fillQueue() {
@@ -105,7 +131,7 @@ function encodeAudio(samples, sampleRate, progress) {
 
     worker.onerror = () => reject(new Error('声音处理模块加载失败，请检查网络后重试。'))
     worker.onmessage = ({ data: message }) => {
-      if (!message.success) return reject(new Error('声音编码失败，请用新版 Safari 或 Chrome 重试。'))
+      if (!message.success) return reject(new Error('声音编码失败，请点「重新合成」。'))
       const result = message.data
       if (result.type === 'init') {
         ctx = result.ctx
@@ -135,16 +161,37 @@ function encodeAudio(samples, sampleRate, progress) {
   })
 }
 
+// Preload the actual worker (including its AAC import) while recording. A
+// speculative fetch alone might not populate an embedded worker's cache.
+let standby, expiry
+export function releaseMovie() {
+  clearTimeout(expiry)
+  standby?.terminate()
+  standby = null
+}
+export function primeMovie() {
+  if (standby) return
+  try {
+    const worker = standby = new Worker(MOVIE_WORKER)
+    worker.onerror = e => {
+      e.preventDefault()
+      if (worker === standby) releaseMovie()
+    }
+    expiry = setTimeout(releaseMovie, 660000)
+  } catch { releaseMovie() }
+}
 // Only two PCM batches can be in flight. Recycle their storage and keep the
 // original take intact for replay, WAV export and a possible compatibility retry.
 function renderMovie(options, samples, onProgress) {
-  const worker = new Worker(MOVIE_WORKER)
+  const worker = standby || new Worker(MOVIE_WORKER)
+  standby = null
+  clearTimeout(expiry)
   let timer
   return new Promise((resolve, reject) => {
     let offset = 0, frameSize = 0
     function watchdog() {
       clearTimeout(timer)
-      timer = setTimeout(() => reject(new Error('合成超时')), 60000)
+      timer = setTimeout(() => reject(new Error('合成超时')), frameSize ? 30000 : 15000)
     }
     function push(buffer) {
       if (offset >= samples.length) return
@@ -162,13 +209,14 @@ function renderMovie(options, samples, onProgress) {
       watchdog()
       if (data.type === 'ready') {
         frameSize = data.frameSize
+        onProgress(0.15, '正在合成歌声和照片')
         push()
         push()
       } else if (data.type === 'more') {
-        onProgress(0.12 + 0.80 * data.timestamp / samples.length)
+        onProgress(0.15 + 0.78 * data.timestamp / samples.length, '正在合成歌声和照片')
         push(data.buffer)
       } else if (data.type === 'done' && data.blob?.size) resolve(data.blob)
-      else reject(new Error('当前浏览器需要兼容模式'))
+      else reject(new Error('当前环境需要兼容模式'))
     }
     watchdog()
     worker.postMessage({...options, type: 'init', fps: FPS, length: samples.length})
@@ -193,16 +241,21 @@ async function standardRate(samples, sampleRate) {
   return { samples: result.getChannelData(0), sampleRate: result.sampleRate }
 }
 
-/** Render a static canvas and mono PCM into an interleaved, fast-start MP4. */
-export async function makeVideo(canvas, samples, sampleRate, onProgress = () => {}) {
-  const { width, height } = canvas
-  if (!width || !height || width % 2 || height % 2) throw new Error('封面尺寸不正确。')
+/** Accept a fresh canvas or the resolved/pending result of prepareCover. */
+export async function makeVideo(source, samples, sampleRate, onProgress = () => {}) {
   if (!samples.length || !(sampleRate > 0)) throw new Error('没有录到声音，请再唱一次。')
-  onProgress(0.01)
-  const pcm = await standardRate(samples, sampleRate)
-  const cover = readCover(await encodeCover(canvas))
-  onProgress(0.12)
-  const { key, description } = cover
+  let fraction = 0
+  const progress = (ratio, text) => {
+    fraction = Math.max(fraction, ratio)
+    onProgress(fraction, text)
+  }
+  const fresh = typeof source?.getContext === 'function'
+  if (!fresh && source?.then) progress(0.02, '正在等待封面就绪')
+  const cover = fresh ? prepareCover(source, (p, text) => progress(0.02 + 0.09 * p, text)) : source
+  const [prepared, pcm] = await Promise.all([cover, standardRate(samples, sampleRate)])
+  const { width, height, key, description } = prepared
+  if (!width || !height || !key?.length || !description?.length) throw new Error('封面读取失败，请重新选择照片。')
+  progress(0.12, '正在启动声音编码器')
   // Canvas pixels are sRGB. The bundled encoder converts them with the limited
   // range BT.601 matrix, even at HD resolutions where players may infer BT.709.
   const colorSpace = { primaries: 'bt709', transfer: 'iec61966-2-1', matrix: 'smpte170m', fullRange: false }
@@ -210,15 +263,16 @@ export async function makeVideo(canvas, samples, sampleRate, onProgress = () => 
   const holds = Array.from({ length: 32 }, (_, i) => holdFrame(i, blocks))
   try {
     const blob = await renderMovie({width, height, key, holds, description, colorSpace, sampleRate: pcm.sampleRate},
-      pcm.samples, onProgress)
-    onProgress(1)
+      pcm.samples, progress)
+    progress(1, '视频已生成')
     return blob
   } catch {
     // Some embedded browsers cannot import modules inside a dedicated Worker.
     // Keep the original encoder and muxer path for those environments.
   }
-  const audio = await encodeAudio(pcm.samples, pcm.sampleRate, ratio => onProgress(0.12 + ratio * 0.80))
-  onProgress(0.94)
+  progress(0.13, '正在切换到兼容模式')
+  const audio = await encodeAudio(pcm.samples, pcm.sampleRate, ratio => progress(0.15 + ratio * 0.78, '正在合成歌声和照片'))
+  progress(0.94, '正在整理视频文件')
   const { packets, frameSize, extradata } = audio
   if (!packets.length) throw new Error('没有录到声音，请再唱一次。')
   const target = new ArrayBufferTarget()
@@ -249,6 +303,6 @@ export async function makeVideo(canvas, samples, sampleRate, onProgress = () => 
   }
   muxer.finalize()
   const blob = new Blob([target.buffer], { type: 'video/mp4' })
-  onProgress(1)
+  progress(1, '视频已生成')
   return blob
 }

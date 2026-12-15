@@ -84,7 +84,7 @@ function draw(canvas, source, frame, limit = 1920) {
   return { x: (w - sw) / sw, y: (h - sh) / sh }
 }
 
-export function initPhoto({ onError, onBusy, onShape }) {
+export function initPhoto({ onError, onBusy, onShape, onFrameChange = () => {} }) {
   const byId = id => document.getElementById(id)
   const fileInput = byId('imageFile'), choose = byId('choose'), photo = byId('photo')
   const ratio = byId('ratio'), crop = byId('crop'), note = byId('cropNote')
@@ -94,16 +94,21 @@ export function initPhoto({ onError, onBusy, onShape }) {
 
   async function ensureSource() {
     if (source) return
+    let timer
     try {
-      await photo.decode()
+      await Promise.race([
+        photo.decode(),
+        new Promise((_,reject) => { timer = setTimeout(reject,12000) })
+      ])
+      if (source) return
       const original = createCanvas()
       original.width = photo.naturalWidth
       original.height = photo.naturalHeight
       original.getContext('2d').drawImage(photo, 0, 0)
       source = original
     } catch {
-      throw new Error('晚霞还没加载好，请重试或选择自己的照片。')
-    }
+      throw new Error('晚霞还没加载好，请检查网络后重试。')
+    } finally { clearTimeout(timer) }
   }
 
   function thumbnail(image, frame) {
@@ -130,6 +135,7 @@ export function initPhoto({ onError, onBusy, onShape }) {
       selected = frame
       release(source)
       source = next
+      onFrameChange()
       choose.setAttribute('aria-label', '更换照片')
       byId('chooseText').textContent = '更换照片'
     } catch {
@@ -204,6 +210,7 @@ export function initPhoto({ onError, onBusy, onShape }) {
     try {
       photo.src = thumbnail(source, draft)
       selected = { ...draft }
+      onFrameChange()
       ratio.close()
       onShape(formats[selected.shape].label)
     } catch {

@@ -8,11 +8,10 @@
   <meta name="robots" content="noindex,nofollow">
   <title>偏爱唱片 · 给哥哥的录音室</title>
   <link rel="icon" href="assets/disc.svg" type="image/svg+xml">
-  <link rel="preload" href="assets/kai.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/kai.woff2?v=6" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/evening.webp" as="image">
-  <link rel="stylesheet" href="style.css?v=wx5">
-  <script type="module" src="studio.js?v=wx5"></script>
-  <script type="module" src="transfer.js?v=1"></script>
+  <link rel="stylesheet" href="style.css?v=wx6">
+  <script type="module" src="studio.js?v=wx6"></script>
 </head>
 <body data-stage="idle">
   <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -89,7 +88,6 @@
         <div id="alternative" hidden><button id="otherWays">用手机录音或导入音频</button></div>
         <div id="resultMore" hidden>
           <button id="saveWav">保存原声</button><button id="shareFile" hidden><svg><use href="#share"/></svg>分享视频</button>
-          <button id="quickSend" hidden>传到电脑</button>
           <button id="saveOptions">更多保存方式</button>
         </div>
       </section>
@@ -109,7 +107,6 @@
   <dialog id="works" aria-labelledby="worksTitle">
     <button class="dismiss" aria-label="关闭作品"><svg><use href="#close"/></svg></button>
     <h2 id="worksTitle">我的作品</h2>
-    <button class="solid" id="receiveFromPhone" hidden>接收手机视频</button>
     <div id="workIndex">
       <div id="workList"></div>
       <p class="tip">作品只在这台设备当前应用里。用同一个链接回来就能听，清理应用数据可能会删除作品。</p>
@@ -122,7 +119,6 @@
         <button id="folderWork" hidden>选择文件夹</button>
         <button id="shareWork" hidden>分享视频</button>
         <button id="downloadWork" hidden>下载 MP4</button>
-        <button id="sendWorkToPC" hidden>传到电脑</button>
       </div>
       <p id="workTip" class="tip"></p>
     </div>
@@ -142,7 +138,6 @@
       <button id="folderSave" hidden>选择文件夹</button>
       <button id="nativeShare">分享视频文件</button>
       <button id="directDownload">下载 MP4 文件</button>
-      <button id="sendToPC" hidden>传到电脑</button>
       <button id="storeLocal">存到作品</button>
       <button id="openPlayer">打开视频播放器</button>
     </div>
@@ -165,11 +160,11 @@
     <button class="dismiss" aria-label="关闭信件"><svg><use href="#close"/></svg></button>
     <div class="letterContent">
       <h2 id="to">哥哥，</h2>
-      <p>好喜欢听你清唱啊。就一张照片，你的声音，我就能听好久。</p>
+      <p>每次听你唱歌，都仿佛能想起你还是个孩子的时候～纯真又美好。</p>
       <p>所以给你做了这个小小的录音室。以后想唱歌的时候，挑张喜欢的照片，剩下的就交给它啦。</p>
       <p>还有，那些唱到一半笑场的、唱跑调了想删掉的，也可以唱给我听呀。</p>
       <p>喜欢听你唱歌，更喜欢你。</p>
-      <p class="sign">你的头号听众 <svg><use href="#heart"/></svg></p>
+      <p class="sign">你的头号听众，涛涛 <svg><use href="#heart"/></svg></p>
     </div>
   </dialog>
   <dialog id="info" aria-labelledby="how">
@@ -178,8 +173,7 @@
     <p id="fileSupport" hidden></p>
     <h3>挑一张照片</h3><p>点封面选图，或者直接用这张晚霞。默认保留整张照片，也可以点「原图比例」换成横屏、竖屏或方形。</p>
     <h3>准备好就开唱</h3><p>点红色麦克风并允许录音。倒计时结束后再唱，录制中可以暂停。请保持页面在前台，每次最长 10 分钟。<br>如果微信没有开始计时，点「用手机录音或导入音频」可换种方式录制，也可以选一段现有录音。</p>
-    <h3>唱完点「结束录音」</h3><p>生成 MP4 后，点封面预览。出现「存到手机」时，点它选择文件位置。也可以在「更多保存方式」里查看可用选项。iPhone 在系统分享菜单里选「存储视频」。如果微信没有开放文件保存，可以点「存到作品」，下次从右上角「作品」打开。</p>
-    <h3>传到电脑</h3><p>在电脑打开同一个链接，点「作品」里的「接收手机视频」。手机和电脑连上同一 Wi-Fi，点手机上的「传到电脑」，输入接收码即可。</p>
+    <h3>唱完点「结束录音」</h3><p>生成 MP4 后，点封面预览。喜欢这一版就点「存到作品」，下次从右上角「作品」打开。设备支持下载或分享时，页面会显示相应按钮。</p>
     <p class="tip">照片和录音都在本机处理。「作品」只保存在当前应用里，未写入手机相册。清理应用数据可能会删除作品。</p>
   </dialog>
   <dialog id="ratio" aria-labelledby="frameTitle">

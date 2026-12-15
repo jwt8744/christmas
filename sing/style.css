@@ -1,4 +1,4 @@
-@font-face{font-family:Kai;src:url(assets/kai.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Kai;src:url(assets/kai.woff2?v=6) format('woff2');font-display:swap}
 @font-face{font-family:Outfit;src:url(assets/Outfit-Regular.ttf);font-display:swap}
 :root{--paper:#faf8f3;--ink:#2a2826;--quiet:#716b64;--red:#ef4c3e;--deeper:#c2352d;--line:#dfd9d0;--soft:#f3efe8;--pad:5.6vw;--ease:cubic-bezier(.21,.83,.26,1)}
 *{box-sizing:border-box}
@@ -261,7 +261,6 @@ dialog.legacy[open]{position:fixed;display:block;inset:0;margin:auto;z-index:100
 #resultMore{gap:16px}
 #works{overflow:auto}
 #worksTitle{margin-bottom:12px;padding-right:30px}
-#receiveFromPhone{margin:4px 0 16px}
 #workList{font-size:.9375rem;color:var(--quiet)}
 .workRow{display:flex;align-items:center;justify-content:space-between;gap:4px}
 .workRow + .workRow{border-top:1px solid var(--line)}
@@ -277,7 +276,6 @@ dialog.legacy[open]{position:fixed;display:block;inset:0;margin:auto;z-index:100
 #workPlayer{width:100%;max-width:100%;min-width:0;max-height:38vh;object-fit:contain;background:#191817;border-radius:9px;margin-bottom:16px}
 #backToWorks{font-size:.88rem;color:var(--deeper);min-height:44px;margin:-12px 0 4px}
 #workMessage:not(:empty){margin-top:12px;font-size:.875rem;color:var(--deeper)}
-#sendWorkToPC:not([hidden]){color:#a72e27;background:#f9e3da}
 @media(max-width:760px){
   #openWorks svg{width:18px;height:18px}
   #saving h2{margin-bottom:10px}
@@ -303,7 +301,6 @@ dialog.legacy[open]{position:fixed;display:block;inset:0;margin:auto;z-index:100
   nav{gap:10px}
   .brand{letter-spacing:0}
 }
-#resultMore #quickSend{color:var(--deeper);font-weight:550;text-decoration-color:#daafa7}
 
 /* The countdown fills the clock and wave area without moving the cancel button. */
 [data-stage=counting] .readout,[data-stage=counting] .sound{visibility:hidden}
