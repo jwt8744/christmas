@@ -304,3 +304,27 @@ dialog.legacy[open]{position:fixed;display:block;inset:0;margin:auto;z-index:100
   .brand{letter-spacing:0}
 }
 #resultMore #quickSend{color:var(--deeper);font-weight:550;text-decoration-color:#daafa7}
+
+/* The countdown fills the clock and wave area without moving the cancel button. */
+[data-stage=counting] .readout,[data-stage=counting] .sound{visibility:hidden}
+#countdown{position:absolute;inset:-26px 0 138px;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--deeper)}
+#countdown strong{font-size:1.05rem;letter-spacing:.11em;line-height:24px}
+.countDial{position:relative;flex:1;min-height:0;aspect-ratio:1;display:grid;place-items:center;container-type:size}
+.countDial svg{position:absolute;inset:0;transform:rotate(-90deg);width:100%;height:100%;stroke:#efdbce;stroke-width:3.6}
+#tick{stroke:var(--red);stroke-dasharray:100;stroke-dashoffset:0}
+#seconds{width:82%;height:82%;background:#d84032;color:white;border-radius:50%;display:grid;place-items:center;font:normal 3rem/1 Outfit,sans-serif;font-size:48cqh}
+#singCue{position:absolute;left:36.5%;top:50%;transform:translate(-50%,-50%) rotate(-5.5deg);background:#fffaf3;color:#be3026;border-radius:32px;gap:6px;padding:9px 18px 9px 13px;display:flex;align-items:center;font-weight:700;font-size:1.2rem;white-space:nowrap;box-shadow:0 4px 16px #51180d42;animation:cueIn .18s var(--ease)}
+@keyframes cueIn{from{opacity:0;transform:translate(-50%,-50%) rotate(-5.5deg) scale(.76)}}
+[data-stage=recording] .state{font-weight:650}
+#status.saving{color:var(--deeper);font-weight:600}
+#fileSupport{font-size:.9rem;background:#f9e8de;color:#88392d;padding:10px 14px;margin-top:12px;border-radius:10px}
+#saving button:disabled,#workDetail button:disabled{opacity:.6}
+@media(max-width:760px){
+  #countdown{inset:-24px 0 117px;gap:5px}
+  #countdown strong{font-size:.95rem}
+  #singCue{font-size:1rem;padding:8px 16px 8px 12px}
+}
+@media(max-width:760px) and (max-height:720px){
+  #countdown{inset:-20px 0 111px;gap:3px}
+  #countdown strong{font-size:.875rem}
+}

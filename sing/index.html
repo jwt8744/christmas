@@ -10,8 +10,8 @@
   <link rel="icon" href="assets/disc.svg" type="image/svg+xml">
   <link rel="preload" href="assets/kai.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/evening.webp" as="image">
-  <link rel="stylesheet" href="style.css?v=wx4">
-  <script type="module" src="studio.js?v=wx4"></script>
+  <link rel="stylesheet" href="style.css?v=wx5">
+  <script type="module" src="studio.js?v=wx5"></script>
   <script type="module" src="transfer.js?v=1"></script>
 </head>
 <body data-stage="idle">
@@ -65,9 +65,17 @@
         </button>
         <input type="file" id="imageFile" accept="image/*" hidden>
         <button id="preview" aria-label="预览完整视频" hidden><svg><use href="#play"/></svg></button>
+        <div id="singCue" hidden role="status"><svg aria-hidden="true"><use href="#mic"/></svg>开唱啦</div>
       </div>
 
       <section class="recorder" aria-label="清唱录音">
+        <div id="countdown" hidden role="timer" aria-live="polite" aria-atomic="true">
+          <strong>录音倒计时</strong>
+          <div class="countDial">
+            <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle id="tick" cx="50" cy="50" r="46" pathLength="100"/></svg>
+            <b id="seconds"></b>
+          </div>
+        </div>
         <div class="readout">
           <div id="time" role="timer" aria-label="录音时长"><span>00</span><b>:</b><span>00</span></div>
           <span class="state" role="status" id="status"></span>
@@ -110,10 +118,11 @@
       <button id="backToWorks">返回作品列表</button>
       <video id="workPlayer" playsinline webkit-playsinline controls preload="metadata"></video>
       <div class="options">
-        <button id="sendWorkToPC" hidden>传到电脑</button>
-        <button id="shareWork" hidden>分享视频</button>
         <button id="saveWorkAs" hidden>另存为文件</button>
+        <button id="folderWork" hidden>选择文件夹</button>
+        <button id="shareWork" hidden>分享视频</button>
         <button id="downloadWork" hidden>下载 MP4</button>
+        <button id="sendWorkToPC" hidden>传到电脑</button>
       </div>
       <p id="workTip" class="tip"></p>
     </div>
@@ -129,8 +138,9 @@
     <h2 id="saveTitle">保存这首歌</h2>
     <p id="saveTip"></p>
     <div class="options">
-      <button id="nativeShare">分享视频文件</button>
       <button id="saveAs">选择位置另存为</button>
+      <button id="folderSave" hidden>选择文件夹</button>
+      <button id="nativeShare">分享视频文件</button>
       <button id="directDownload">下载 MP4 文件</button>
       <button id="sendToPC" hidden>传到电脑</button>
       <button id="storeLocal">存到作品</button>
@@ -165,9 +175,10 @@
   <dialog id="info" aria-labelledby="how">
     <button class="dismiss" aria-label="关闭说明"><svg><use href="#close"/></svg></button>
     <h2 id="how">怎么录一首歌？</h2>
+    <p id="fileSupport" hidden></p>
     <h3>挑一张照片</h3><p>点封面选图，或者直接用这张晚霞。默认保留整张照片，也可以点「原图比例」换成横屏、竖屏或方形。</p>
     <h3>准备好就开唱</h3><p>点红色麦克风并允许录音。倒计时结束后再唱，录制中可以暂停。请保持页面在前台，每次最长 10 分钟。<br>如果微信没有开始计时，点「用手机录音或导入音频」可换种方式录制，也可以选一段现有录音。</p>
-    <h3>唱完点「结束录音」</h3><p>生成 MP4 后，点封面预览。iPhone 的系统分享菜单里可以选「存储视频」。如果按钮显示「存到作品」，点它就能把视频留在本机，之后从右上角「作品」打开。</p>
+    <h3>唱完点「结束录音」</h3><p>生成 MP4 后，点封面预览。出现「存到手机」时，点它选择文件位置。也可以在「更多保存方式」里查看可用选项。iPhone 在系统分享菜单里选「存储视频」。如果微信没有开放文件保存，可以点「存到作品」，下次从右上角「作品」打开。</p>
     <h3>传到电脑</h3><p>在电脑打开同一个链接，点「作品」里的「接收手机视频」。手机和电脑连上同一 Wi-Fi，点手机上的「传到电脑」，输入接收码即可。</p>
     <p class="tip">照片和录音都在本机处理。「作品」只保存在当前应用里，未写入手机相册。清理应用数据可能会删除作品。</p>
   </dialog>

@@ -5,7 +5,7 @@ const issues = {
   NotReadableError: '麦克风暂时不可用，请结束通话或关闭占用麦克风的应用。',
   AbortError: '麦克风启动中断，请再试一次。',
 }
-const inApp = () => /MicroMessenger|QQ\//i.test(navigator.userAgent)
+const inApp = () => !!window.WeixinJSBridge || /MicroMessenger|WeChat|Weixin|XWEB|QQ\/|;\s*wv\)/i.test(navigator.userAgent)
 const aborted = () => new DOMException('已取消录音', 'AbortError')
 const stopTracks = stream => stream?.getTracks().forEach(track => track.stop())
 
@@ -288,8 +288,15 @@ export class SingerMic {
     this.close()
     const samples = new Float32Array(frames)
     let offset = 0
-    for (const part of parts) {
+    let lastYield = performance.now()
+    for (let index = 0; index < parts.length; index++) {
+      const part = parts[index]
       for (let i = 0; i < part.length; i++) samples[offset++] = part[i] / 32768
+      parts[index] = null
+      if (index % 32 === 31 && performance.now() - lastYield > 8) {
+        await new Promise(resolve => setTimeout(resolve, 0))
+        lastYield = performance.now()
+      }
     }
     return { samples, sampleRate }
   }

@@ -1,4 +1,4 @@
-import { SingerMic } from './mic.js?v=wx4'
+import { SingerMic } from './mic.js?v=wx5'
 import { initPhoto } from './photo.js?v=wx4'
 
 const $ = id => document.getElementById(id)
@@ -41,7 +41,17 @@ const photo = initPhoto({
 const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 const mobile = ios || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
   (navigator.maxTouchPoints > 0 && !/Windows NT|WindowsWechat|MacWechat|Macintosh|CrOS/i.test(navigator.userAgent))
-const embedded = mobile && /MicroMessenger|QQ\//i.test(navigator.userAgent)
+const android = /Android/i.test(navigator.userAgent)
+// WeChat can attach its bridge after the module has started.
+const embedded = () => mobile && (!!window.WeixinJSBridge ||
+  /MicroMessenger|WeChat|Weixin|XWEB|QQ\/|;\s*wv\)/i.test(navigator.userAgent))
+let cueTimer
+function countBeat(n) {
+  $('seconds').textContent = n
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || !$('tick').animate) return
+  $('tick').animate([{strokeDashoffset:'0'}, {strokeDashoffset:'100'}], {duration:1000, easing:'linear'})
+  $('seconds').animate([{transform:'scale(.88)'}, {transform:'scale(1)'}], {duration:170, easing:'ease-out'})
+}
 
 function notify(text) {
   $('message').textContent = text
@@ -53,7 +63,17 @@ function openDialog(id) {
   $(id).showModal()
 }
 $('openLetter').onclick = () => openDialog('letter')
-$('help').onclick = () => openDialog('info')
+$('help').onclick = () => {
+  const info = $('fileSupport')
+  info.hidden = !phoneFiles() || !embedded()
+  if (!info.hidden) {
+    info.textContent = canPick() ? '这台手机可以尝试「存到手机」。选好位置后，请等到页面显示已保存的文件名。'
+      : canFolder() ? '这台手机可以尝试「选文件夹」。建议新建一个「清唱」文件夹。'
+      : typeof navigator.share === 'function' && !shareBlocked ? '当前应用没有提供文件选择器。合成后会检查能否分享 MP4 文件。'
+      : '当前应用没有开放手机文件保存或分享。可以用「存到作品」在本机回听。'
+  }
+  openDialog('info')
+}
 for (const dialog of document.querySelectorAll('dialog:not(#pair)')) {
   if (!dialog.showModal) {
     dialog.classList.add('legacy')
@@ -93,6 +113,9 @@ function title(greeting, subtitle, status = '') {
   $('status').textContent = status
 }
 function setStage(stage) {
+  clearTimeout(cueTimer)
+  $('singCue').hidden = true
+  $('countdown').hidden = stage !== 'counting'
   document.body.dataset.stage = model.stage = stage
   const idle = stage === 'idle', done = stage === 'done'
   $('choose').disabled = !idle
@@ -115,7 +138,7 @@ function setStage(stage) {
     tool(right,'frame',model.shape, photo.openRatio)
     showTime(0)
   } else if (stage === 'opening' || stage === 'counting') {
-    title('哥哥，准备好了吗？',stage === 'opening' ? '请在弹窗里允许使用麦克风' : '倒计时结束后，就可以开唱啦',stage === 'opening' ? '等待麦克风授权' : '准备开唱')
+    title('哥哥，准备好了吗？',stage === 'opening' ? '请在弹窗里允许使用麦克风' : '还没开始录音，看到「开唱啦」再唱哦',stage === 'opening' ? '等待麦克风授权' : '')
     tool(left,'timer','')
     tool(center,'close','取消',cancel)
     tool(right,'frame','')
@@ -176,6 +199,10 @@ document.addEventListener('visibilitychange', () => {
   // Android can hide the page while showing its permission sheet. Only an
   // explicit cancel or a bounded timeout may discard an outstanding request.
   if (document.hidden) {
+    if (model.stage === 'counting') {
+      cancel()
+      notify('倒计时已取消，准备好了再点开始录音。')
+    }
     player.pause()
     $('workPlayer').pause()
   } else if (['opening','counting','recording','exporting'].includes(model.stage)) keepAwake()
@@ -248,13 +275,17 @@ async function start() {
     if (model.delay) {
       setStage('counting')
       for (let i = model.delay; i > 0; i--) {
-        showTime(i)
+        countBeat(i)
         await sleep(1000)
         if (id !== runId) return
       }
     }
     // A recently granted mobile track can remain muted briefly. Avoid
     // cancelling a valid permission grant, and never record a hidden page.
+    if (document.hidden || mic.track?.muted) {
+      setStage('opening')
+      $('subtitle').textContent = '麦克风还没准备好，请稍等'
+    }
     const deadline = performance.now() + 3200
     while (document.hidden || mic.track?.muted) {
       if (performance.now() >= deadline) throw new Error('麦克风仍在静音或页面在后台，请回到录音室后重试。')
@@ -265,6 +296,10 @@ async function start() {
     mic.start()
     saved = false
     setStage('recording')
+    if (model.delay) {
+      $('singCue').hidden = false
+      cueTimer = setTimeout(() => { $('singCue').hidden = true }, 1800)
+    }
     // Export resources are unrelated to opening the microphone.
     warmEncoder()
   } catch (err) {
@@ -311,7 +346,8 @@ $('discard').onclick = () => {
   cancel()
 }
 function progress(value) {
-  center.firstElementChild.textContent = Math.round(100 * value) + '%'
+  const label = Math.round(100 * value) + '%'
+  if (center.firstElementChild.textContent !== label) center.firstElementChild.textContent = label
 }
 async function readAudio(file) {
   let timer
@@ -328,7 +364,7 @@ async function acceptTake(audio) {
   take = audio
   rawAudio = null
   stamp = '清唱-' + new Date().toLocaleString('sv-SE',{hour12:false}).replace(/[^0-9]/g,'')
-  wavePeaks = summarize(take.samples)
+  wavePeaks = await summarize(take.samples)
   await build()
 }
 async function finish() {
@@ -357,8 +393,9 @@ function rawFailure(e) {
 }
 function warmEncoder() {
   if (mic.native) import('./audio-import.js?v=wx4').catch(() => {})
-  import('./export.js?v=wx4').catch(() => {})
-  for (const file of ['aac.js','h264.js','cover-worker.js']) {
+  import('./export.js?v=wx5').catch(() => {})
+  library().catch(() => {})
+  for (const file of ['aac.js','h264.js','cover-worker.js','movie-worker.js']) {
     fetch(new URL('./vendor/' + file, import.meta.url), { cache:'force-cache' }).then(r=>r.arrayBuffer()).catch(()=>{})
   }
 }
@@ -367,7 +404,7 @@ async function build() {
   let canvas
   try {
     canvas = await photo.getCanvas()
-    const {makeVideo} = await import('./export.js?v=wx4')
+    const {makeVideo} = await import('./export.js?v=wx5')
     const blob = await makeVideo(canvas, take.samples, take.sampleRate, progress)
     video = new File([blob], stamp + '.mp4', {type:'video/mp4'})
     player.src = url = URL.createObjectURL(video)
@@ -382,7 +419,8 @@ async function build() {
 }
 
 // Probe file support: a text-only share sheet cannot export an MP4.
-let shareBlocked = false, pickerBlocked = false
+let shareBlocked = false, pickerBlocked = false, folderBlocked = false
+const phoneFiles = () => mobile && !ios
 function canShare(file = video) {
   try { return !!file && !shareBlocked && !!navigator.share && !!navigator.canShare?.({files:[file]}) }
   catch { return false }
@@ -390,8 +428,11 @@ function canShare(file = video) {
 function canPick() {
   return !pickerBlocked && typeof window.showSaveFilePicker === 'function' && window.top === window
 }
+function canFolder() {
+  return android && !folderBlocked && typeof window.showDirectoryPicker === 'function' && window.top === window
+}
 function canDownload() {
-  return !embedded && 'download' in document.createElement('a')
+  return !embedded() && 'download' in document.createElement('a')
 }
 function download(href, name) {
   const a = document.createElement('a')
@@ -403,13 +444,19 @@ function download(href, name) {
 }
 function saveButton() {
   if (model.stage !== 'done') return
-  const local = !canDownload() && !canShare() && !canPick()
-  $('shareFile').hidden = embedded || ios || !canShare()
-  $('saveWav').hidden = embedded && !canShare() && !canPick()
-  $('quickSend').hidden = !mobile || canShare() || canPick()
+  const local = !canDownload() && !canShare() && !canPick() && !canFolder()
+  $('shareFile').hidden = embedded() || ios || !canShare()
+  $('saveWav').hidden = embedded() && !canShare() && !canPick()
+  $('quickSend').hidden = !mobile || !local
   if (local) {
     tool(center, 'collection', storedId ? '查看作品' : '存到作品', storedId ? openWorks : saveLocal)
-    $('subtitle').textContent = storedId ? '视频留在本机作品里，未写入手机相册' : '存到本机作品，或把 MP4 传到电脑'
+    $('subtitle').textContent = storedId ? '视频保存在本机「作品」里' : '当前无法写入手机文件，可以先存到作品'
+  } else if (phoneFiles() && (canPick() || canFolder()) && !canDownload()) {
+    tool(center,'download',canPick() ? '存到手机' : '选文件夹',save)
+    $('subtitle').textContent = saved ? 'MP4 已保存到你选的位置' : canPick() ? '选择手机里的保存位置，存成 MP4' : '选择一个新文件夹，存入这首歌的 MP4'
+  } else if (phoneFiles() && canShare() && !canDownload()) {
+    tool(center,'share','分享视频',save)
+    $('subtitle').textContent = '在系统分享菜单里查看可用的保存选项'
   } else {
     tool(center,'download','保存视频',save)
     $('subtitle').textContent = ios && canShare() ? '点保存视频，在分享菜单里选「存储视频」' : '点封面看视频，喜欢就保存下来吧'
@@ -420,13 +467,17 @@ function showSaves(message) {
   $('nativeShare').hidden = !shareable
   $('nativeShare').textContent = ios ? '分享或存储视频' : '分享视频文件'
   $('saveAs').hidden = !picker
+  $('saveAs').textContent = phoneFiles() ? '存到手机文件' : '选择位置另存为'
+  $('folderSave').hidden = !canFolder()
   $('directDownload').hidden = !canDownload()
   $('storeLocal').textContent = storedId ? '查看已存作品' : '存到作品'
   $('storeLocal').disabled = storing
   $('saveTip').textContent = message || (ios && shareable
     ? '点「分享或存储视频」，在系统菜单中选择「存储视频」或「存储到文件」。'
-    : embedded && !shareable && !picker
-      ? '传到电脑可拿到 MP4。也可以在播放器菜单里查看下载选项。'
+    : phoneFiles() && canFolder()
+      ? '选择文件夹时，建议新建一个「清唱」文件夹。只会在里面新建 MP4。'
+    : embedded() && !shareable && !picker
+      ? '当前应用没有开放文件保存或分享。可以先存到「作品」，以后再听。'
       : '可以将视频保存到设备，或留在本机「作品」里。')
   $('stayTip').textContent = '「作品」只保存在当前应用里，未写入相册。清理应用数据可能会删除作品。'
   if (!$('saving').open) openDialog('saving')
@@ -441,51 +492,122 @@ function directDownload() {
   notify('请查看「下载」里的 MP4 文件。没找到？点「更多保存方式」。')
 }
 function save() {
-  if ((embedded || ios || !canDownload()) && canShare()) return share()
-  if ((embedded || ios || !canDownload()) && canPick()) return saveAs()
+  if (phoneFiles() && !canDownload() && (canPick() || canFolder())) return saveAs(false, !canPick())
+  if ((ios || !canDownload()) && canShare()) return share()
+  if ((ios || !canDownload()) && canPick()) return saveAs()
   if (!canDownload()) return saveLocal()
   directDownload()
 }
-async function writeFile(file, options) {
-  const handle = await window.showSaveFilePicker({ suggestedName: file.name, ...options })
+// A few hosts leave the request pending even when they show no picker. Do not
+// count time spent in a real Android activity, and ignore stale picker results.
+async function waitForPicker(request) {
+  if (!embedded()) return request
+  let timer, ticks = 0
+  const timeout = new Promise((_, reject) => {
+    timer = setInterval(() => {
+      if (document.hidden || !document.hasFocus()) { ticks = 0; return }
+      if (++ticks >= 15) reject(new Error('没有收到文件选择结果，视频仍在。'))
+    },1000)
+  })
+  try { return await Promise.race([request, timeout]) }
+  finally { clearInterval(timer) }
+}
+// Request the OS picker synchronously while the user gesture is still active.
+// A directory handle is used once, never persisted or enumerated.
+async function pickDestination(file, folder) {
+  if (!folder) return waitForPicker(window.showSaveFilePicker({
+    suggestedName: file.name,
+    ...(android ? { startIn: 'downloads' } : {}),
+    ...(file.type === 'video/mp4' ? { types: [{ description:'MP4 视频', accept:{'video/mp4':['.mp4']} }] } : {}),
+  }))
+  const dir = await waitForPicker(window.showDirectoryPicker({mode:'readwrite', startIn:'videos'}))
+  for (let n=0; n<50; n++) {
+    const name = n ? file.name.replace(/\.mp4$/i,' (' + n + ').mp4') : file.name
+    try { await dir.getFileHandle(name) }
+    catch (e) {
+      if (e.name === 'TypeMismatchError') continue
+      if (e.name !== 'NotFoundError') throw e
+      const handle = await dir.getFileHandle(name, {create:true})
+      if ((await handle.getFile()).size === 0) return handle
+    }
+  }
+  throw new Error('同名文件过多，请选择一个新的文件夹。')
+}
+async function writeFile(file, handle, onProgress = () => {}) {
   const writer = await handle.createWritable()
   try {
-    await writer.write(file)
+    const step = 2*1024*1024
+    for (let start = 0; start < file.size; start += step) {
+      const end = Math.min(file.size, start+step)
+      await writer.write(file.slice(start,end))
+      onProgress(Math.floor(98*end/file.size))
+    }
     await writer.close()
   } catch (error) {
     try { await writer.abort() } catch {}
     throw error
   }
+  const result = await handle.getFile()
+  if (result.size !== file.size) throw new Error('文件大小不符，请检查手机空间并重新保存。')
+  return result.name
 }
 async function writeAudio(file) {
   try {
-    await writeFile(file)
+    await writeFile(file, await pickDestination(file, false))
     notify('原声已保存到你选择的位置。')
   } catch (e) {
     if (e.name !== 'AbortError') notify('原声保存失败，请先保留当前页面。')
   }
 }
-async function saveAs(fromWorks = false) {
+let writingFile = false
+async function saveAs(fromWorks = false, folder = false) {
   const file = fromWorks ? selectedWork : video
-  if (!file || !canPick()) return
+  if (!file || storing || writingFile || !(folder ? canFolder() : canPick())) return
+  writingFile = true
   player.pause()
   workPlayer.pause()
+  const here = () => fromWorks ? file === selectedWork : video === file
+  const show = text => {
+    if (!here()) return
+    if (fromWorks) workStatus(text)
+    else if ($('saving').open) $('saveTip').textContent = text
+    else $('status').textContent = text
+  }
+  const buttons = ['saveAs','saveWorkAs','folderSave','folderWork','storeLocal','nativeShare','shareWork']
+  if (!fromWorks) buttons.push('center','right','openWorks','saveOptions','saveWav','shareFile')
+  for (const id of buttons) $(id).disabled = true
+  let picked = false
   try {
-    await writeFile(file, {types:[{ description:'MP4 视频', accept:{'video/mp4':['.mp4']} }]})
+    show(folder ? '请选择保存文件夹' : '请选择保存位置')
+    const handle = await pickDestination(file,folder)
+    picked = true
+    show('正在写入 MP4')
+    const name = await writeFile(file, handle, n => show('正在保存 ' + n + '%'))
+    if (!here()) return
     if (fromWorks) {
-      if (file === selectedWork) workStatus('已保存到你选择的位置。')
-    } else if (video === file) {
+      workStatus('已保存文件「' + name + '」。')
+    } else {
       saved = true
       closeSaving()
-      notify('已保存到你选择的位置。')
+      notify('已保存文件「' + name + '」。')
     }
   } catch (e) {
-    if (e.name === 'AbortError') return
-    if (['SecurityError','NotAllowedError','NotSupportedError'].includes(e.name)) pickerBlocked = true
-    saveButton()
-    if (fromWorks) {
-      if (file === selectedWork) workActions('暂时无法另存该文件，原作品仍保留在这里。')
-    } else if (file === video) showSaves('没有写入文件。可以先存到作品，再选择其他方式。')
+    if (!here()) return
+    const cancel = e.name === 'AbortError' && !picked
+    if (!cancel && !picked && ['SecurityError','NotAllowedError','NotSupportedError','TypeError'].includes(e.name)) {
+      if (folder) folderBlocked = true
+      else pickerBlocked = true
+    }
+    const message = cancel ? '未选择保存位置，视频仍在。' :
+      plainError(e, picked ? '无法确认文件已保存，请检查目标文件夹。' : '没有打开文件选择器，视频仍在。')
+    if (fromWorks) workActions(message)
+    else if (cancel && !embedded() && !$('saving').open) notify(message)
+    else showSaves(message + (canFolder() && !folder ? '也可以新建一个文件夹保存。' : ''))
+  } finally {
+    writingFile = false
+    if (!fromWorks) $('status').textContent = ''
+    for (const id of buttons) $(id).disabled = false
+    if (!storing) saveButton()
   }
 }
 async function share(fromWorks = false) {
@@ -512,14 +634,14 @@ async function share(fromWorks = false) {
   }
 }
 
-const library = () => import('./library.js?v=wx4')
+const library = () => import('./library.js?v=wx5')
 const works = $('works'), workPlayer = $('workPlayer')
 let workSession = 0, selectedWork, workUrl
 function workStatus(message) {
   $('workMessage').textContent = message
 }
 async function saveLocal() {
-  if (storing || !video) return
+  if (storing || writingFile || !video) return
   if (storedId) return openWorks()
   const file = video
   closeSaving()
@@ -527,10 +649,13 @@ async function saveLocal() {
   player.pause()
   center.disabled = right.disabled = $('quickSend').disabled = $('openWorks').disabled = $('saveOptions').disabled = true
   center.lastElementChild.textContent = '正在保存'
-  notify('正在核对本机副本，请先别关闭页面。')
+  $('status').classList.add('saving')
+  $('status').textContent = '正在存到作品'
   try {
     const {storeVideo} = await library()
-    const info = await storeVideo(file)
+    const info = await storeVideo(file, ratio => {
+      $('status').textContent = ratio >= .97 ? '正在确认保存结果' : '正在存到作品 ' + Math.floor(100*ratio) + '%'
+    })
     if (video !== file) return
     storedId = info.id
     notify('已存到右上角「作品」，清理应用数据可能会删除。')
@@ -538,6 +663,8 @@ async function saveLocal() {
     if (video === file) notify(plainError(e,'本机保存暂时不可用，请先保留当前页面。'))
   } finally {
     storing = false
+    $('status').classList.remove('saving')
+    $('status').textContent = ''
     if (video === file) {
       center.disabled = right.disabled = $('quickSend').disabled = $('openWorks').disabled = $('saveOptions').disabled = false
       saveButton()
@@ -562,10 +689,13 @@ function workActions(note = '') {
   $('shareWork').hidden = !sharing
   $('shareWork').textContent = ios ? '分享或存储视频' : '分享视频'
   $('saveWorkAs').hidden = !canPick()
+  $('saveWorkAs').textContent = phoneFiles() ? '存到手机文件' : '另存为文件'
+  $('folderWork').hidden = !canFolder()
   $('downloadWork').hidden = !canDownload()
   $('workTip').textContent = ios && sharing
     ? '在系统分享菜单里选择「存储视频」即可存入相册。'
-    : embedded ? '视频在本机作品里，未写入相册。播放器菜单如有下载选项，也可以另存。'
+    : canFolder() ? '请选择一个专用文件夹。已有的同名文件会保留。'
+    : embedded() && !canPick() && !sharing ? '当前应用没有开放文件保存或分享。此视频只在本机「作品」里。'
     : '当前播放的是这台设备里的作品副本。'
   workStatus(note)
 }
@@ -649,6 +779,7 @@ works.onclose = () => {
 $('openWorks').onclick = $('backToWorks').onclick = $('cancelRemove').onclick = openWorks
 $('shareWork').onclick = () => share(true)
 $('saveWorkAs').onclick = () => saveAs(true)
+$('folderWork').onclick = () => saveAs(true,true)
 $('downloadWork').onclick = () => {
   if (!selectedWork || !canDownload()) return
   download(workUrl, selectedWork.name)
@@ -657,6 +788,7 @@ $('downloadWork').onclick = () => {
 $('saveOptions').onclick = () => showSaves()
 $('nativeShare').onclick = () => share()
 $('saveAs').onclick = () => saveAs()
+$('folderSave').onclick = () => saveAs(false,true)
 $('directDownload').onclick = directDownload
 $('storeLocal').onclick = saveLocal
 
@@ -685,14 +817,14 @@ $('receiveFromPhone').onclick = () => {
 
 function sendAudio(blob, filename) {
   const file = new File([blob],filename,{type:blob.type})
-  if ((embedded || ios) && canShare(file)) {
+  if ((embedded() || ios) && canShare(file)) {
     navigator.share({files:[file]}).catch(e=>{
       if (e.name !== 'AbortError') notify('当前应用未能分享原声，请先保留此页。')
     })
     return
   }
-  if (embedded && canPick()) return writeAudio(file)
-  if (embedded) return notify('暂时无法单独保存原声，请先保留此页。')
+  if (embedded() && canPick()) return writeAudio(file)
+  if (embedded()) return notify('暂时无法单独保存原声，请先保留此页。')
   const wav = URL.createObjectURL(file)
   download(wav,file.name)
   setTimeout(()=>URL.revokeObjectURL(wav),60000)
@@ -756,11 +888,19 @@ function showTime(seconds, ceil = false) {
   $('time').firstElementChild.textContent = String(Math.floor(n/60)).padStart(2,'0')
   $('time').lastElementChild.textContent = String(n%60).padStart(2,'0')
 }
-function summarize(samples) {
+async function summarize(samples) {
   const values = new Float32Array(61)
-  for (let i=0; i<samples.length; i++) {
-    const n = Math.floor(i*values.length/samples.length)
-    values[n] = Math.max(values[n],Math.abs(samples[i]))
+  let start = 0, last = performance.now()
+  for (let n=0; n<values.length; n++) {
+    const end = Math.ceil((n+1) * samples.length / values.length)
+    let peak = 0
+    for (let i=start; i<end; i++) peak = Math.max(peak, Math.abs(samples[i]))
+    values[n] = peak
+    start = end
+    if (performance.now()-last > 8) {
+      await sleep(0)
+      last = performance.now()
+    }
   }
   return values
 }
@@ -805,7 +945,7 @@ function resize() {
 function paint() {
   cancelAnimationFrame(handle)
   const { stage } = model
-  const live = stage === 'recording' || stage === 'counting'
+  const live = stage === 'recording'
   if (stage === 'recording' && mic.duration >= LIMIT) { finish(); return }
   if (stage === 'recording') {
     showTime(mic.duration)

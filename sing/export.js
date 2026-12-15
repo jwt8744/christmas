@@ -2,6 +2,7 @@ import { ArrayBufferTarget, Muxer } from './vendor/muxer.js'
 
 const FPS = 24
 const AAC_WORKER = new URL('./vendor/aac.js', import.meta.url)
+const MOVIE_WORKER = new URL('./vendor/movie-worker.js', import.meta.url)
 const COVER_WORKER = new URL('./vendor/cover-worker.js', import.meta.url)
 
 function encodeCover(canvas) {
@@ -134,6 +135,49 @@ function encodeAudio(samples, sampleRate, progress) {
   })
 }
 
+// Only two PCM batches can be in flight. Recycle their storage and keep the
+// original take intact for replay, WAV export and a possible compatibility retry.
+function renderMovie(options, samples, onProgress) {
+  const worker = new Worker(MOVIE_WORKER)
+  let timer
+  return new Promise((resolve, reject) => {
+    let offset = 0, frameSize = 0
+    function watchdog() {
+      clearTimeout(timer)
+      timer = setTimeout(() => reject(new Error('合成超时')), 60000)
+    }
+    function push(buffer) {
+      if (offset >= samples.length) return
+      const count = Math.min(samples.length - offset, 128 * frameSize)
+      const size = Math.ceil(count / frameSize) * frameSize
+      const batch = buffer && buffer.byteLength === size * 4 ? new Float32Array(buffer) : new Float32Array(size)
+      batch.set(samples.subarray(offset, offset + count))
+      if (count < size) batch.fill(0, count)
+      offset += count
+      worker.postMessage({buffer: batch.buffer, last: offset === samples.length}, [batch.buffer])
+    }
+    worker.onerror = reject
+    worker.onmessageerror = reject
+    worker.onmessage = ({data}) => {
+      watchdog()
+      if (data.type === 'ready') {
+        frameSize = data.frameSize
+        push()
+        push()
+      } else if (data.type === 'more') {
+        onProgress(0.12 + 0.80 * data.timestamp / samples.length)
+        push(data.buffer)
+      } else if (data.type === 'done' && data.blob?.size) resolve(data.blob)
+      else reject(new Error('当前浏览器需要兼容模式'))
+    }
+    watchdog()
+    worker.postMessage({...options, type: 'init', fps: FPS, length: samples.length})
+  }).finally(() => {
+    clearTimeout(timer)
+    worker.terminate()
+  })
+}
+
 async function standardRate(samples, sampleRate) {
   if ([48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000].includes(sampleRate)) {
     return { samples, sampleRate }
@@ -158,12 +202,23 @@ export async function makeVideo(canvas, samples, sampleRate, onProgress = () => 
   const pcm = await standardRate(samples, sampleRate)
   const cover = readCover(await encodeCover(canvas))
   onProgress(0.12)
-  const audio = await encodeAudio(pcm.samples, pcm.sampleRate, ratio => onProgress(0.12 + ratio * 0.80))
-  onProgress(0.94)
   const { key, description } = cover
   // Canvas pixels are sRGB. The bundled encoder converts them with the limited
   // range BT.601 matrix, even at HD resolutions where players may infer BT.709.
   const colorSpace = { primaries: 'bt709', transfer: 'iec61966-2-1', matrix: 'smpte170m', fullRange: false }
+  const blocks = Math.ceil(width / 16) * Math.ceil(height / 16)
+  const holds = Array.from({ length: 32 }, (_, i) => holdFrame(i, blocks))
+  try {
+    const blob = await renderMovie({width, height, key, holds, description, colorSpace, sampleRate: pcm.sampleRate},
+      pcm.samples, onProgress)
+    onProgress(1)
+    return blob
+  } catch {
+    // Some embedded browsers cannot import modules inside a dedicated Worker.
+    // Keep the original encoder and muxer path for those environments.
+  }
+  const audio = await encodeAudio(pcm.samples, pcm.sampleRate, ratio => onProgress(0.12 + ratio * 0.80))
+  onProgress(0.94)
   const { packets, frameSize, extradata } = audio
   if (!packets.length) throw new Error('没有录到声音，请再唱一次。')
   const target = new ArrayBufferTarget()
@@ -173,8 +228,6 @@ export async function makeVideo(canvas, samples, sampleRate, onProgress = () => 
     audio: { codec: 'aac', numberOfChannels: 1, sampleRate: pcm.sampleRate },
     fastStart: 'in-memory',
   })
-  const blocks = Math.ceil(width / 16) * Math.ceil(height / 16)
-  const holds = Array.from({ length: 32 }, (_, i) => holdFrame(i, blocks))
   const audioStep = frameSize * 1e6 / pcm.sampleRate
   const videoStep = 1e6 / FPS
   const gop = 8 * FPS
