@@ -459,7 +459,7 @@ function preparePhoto() {
 function warmEncoder() {
   preparePhoto()
   exporter().then(lib => {
-    if (['opening','counting','recording','paused','importing'].includes(model.stage)) lib.primeMovie()
+    if (['opening','counting','recording','paused','importing'].includes(model.stage)) lib.primeMovie(mic.context?.sampleRate)
   }).catch(() => {})
   library().catch(() => {})
 }
@@ -1031,3 +1031,4 @@ resize()
 setStage('idle')
 document.body.dataset.loaded = 'true'
 scheduleCover()
+exporter().then(lib => lib.warmAudio()).catch(() => {})

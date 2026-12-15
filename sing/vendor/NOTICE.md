@@ -2,6 +2,8 @@
 
 The encoder runs locally. The prebuilt npm libraries below are unmodified and use local filenames.
 
+In the production build, the MP4 muxer is scoped inside the page and the AAC fallback is loaded independently as `song-aac.js`. This wraps the unmodified `aac.js` source in a function accepting a local message endpoint and timer. To replace the encoder, rebuild it using the linked instructions below, replace `aac.js`, then run `node build.mjs`. The system AAC encoder is used when available.
+
 - `cover-worker.js` contains a purpose-built WebAssembly module from [minih264 at 5d2b005](https://github.com/lieff/minih264/blob/5d2b0058143ae225a7eb9664bba1f7324ab4a098/minih264e.h), dedicated to the public domain under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) without warranty. See [adapter source and build instructions](cover-build.md). The worker can fall back to `h264.js`.
 - `h264.js` is [h264-mp4-encoder 1.0.12](https://www.npmjs.com/package/h264-mp4-encoder/v/1.0.12), `embuild/dist/h264-mp4-encoder.web.js`, © 2020 Trevor Sundberg ([MIT](licenses/h264-mp4-encoder.txt)). The [source and build scripts](https://github.com/TrevorSundberg/h264-mp4-encoder) include submodules for minih264 (public domain) and libmp4v2 ([MPL 1.1](licenses/MPL-1.1.txt)).
 - `muxer.js` is [mp4-muxer 5.2.2](https://www.npmjs.com/package/mp4-muxer/v/5.2.2), `build/mp4-muxer.mjs`, © 2023 Vanilagy ([MIT](licenses/mp4-muxer.txt)).

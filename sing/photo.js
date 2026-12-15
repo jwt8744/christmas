@@ -91,6 +91,32 @@ export function initPhoto({ onError, onBusy, onShape, onFrameChange = () => {} }
   const buttons = document.querySelectorAll('#formats [data-shape]')
   let source, draft, travel, drag, busy = false
   let selected = { shape: 'auto', x: 0.5, y: 0.5 }
+  let personal = false
+
+  // The built-in picture is already visible in the first response. An
+  // optional higher-resolution copy should never delay a recording, replace
+  // a chosen photo or change an export which is already under way.
+  if (photo.dataset.hd) {
+    setTimeout(async () => {
+      if (personal || busy) return
+      const full = new Image()
+      full.fetchPriority = 'low'
+      full.src = photo.dataset.hd
+      try { await full.decode() } catch { return }
+      if (personal || busy || ratio.open ||
+          !['idle','opening','counting','recording','paused'].includes(document.body.dataset.stage)) return
+      const original = createCanvas()
+      original.width = full.naturalWidth
+      original.height = full.naturalHeight
+      const ctx = original.getContext('2d')
+      if (!ctx) return
+      ctx.drawImage(full,0,0)
+      release(source)
+      source = original
+      if (selected.shape === 'auto') photo.src = full.src
+      onFrameChange()
+    }, 350)
+  }
 
   async function ensureSource() {
     if (source) return
@@ -107,6 +133,7 @@ export function initPhoto({ onError, onBusy, onShape, onFrameChange = () => {} }
       original.getContext('2d').drawImage(photo, 0, 0)
       source = original
     } catch {
+      if (source) return
       throw new Error('晚霞还没加载好，请检查网络后重试。')
     } finally { clearTimeout(timer) }
   }
@@ -135,6 +162,7 @@ export function initPhoto({ onError, onBusy, onShape, onFrameChange = () => {} }
       selected = frame
       release(source)
       source = next
+      personal = true
       onFrameChange()
       choose.setAttribute('aria-label', '更换照片')
       byId('chooseText').textContent = '更换照片'

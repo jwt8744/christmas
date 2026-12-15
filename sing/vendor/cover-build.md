@@ -16,7 +16,7 @@ from pathlib import Path
 p = Path('cover-worker.js')
 prefix, marker, _ = p.read_text().partition("const COVER_WASM = '")
 assert marker
-p.write_text(prefix + marker + base64.b64encode(Path('cover.wasm').read_bytes()).decode() + "'\n")
+p.write_text(prefix + marker + base64.b64encode(Path('cover.wasm').read_bytes()).decode() + "'\n})()\n")
 PY
 ```
 
