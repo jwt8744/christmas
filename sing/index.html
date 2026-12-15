@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#faf8f3">
+  <meta name="description" content="选一张照片，唱一首歌，就能存成视频。给我最喜欢的声音。">
+  <meta name="robots" content="noindex,nofollow">
+  <title>偏爱唱片 · 给哥哥的录音室</title>
+  <link rel="icon" href="assets/disc.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/kai.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/evening.webp" as="image">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="studio.js"></script>
+</head>
+<body data-stage="idle">
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+    <symbol id="picture" viewBox="0 0 24 24"><path d="M21 12v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h8m3 2h6m-3-3v6M3 17l4-4q1-1 2 0l3 3 3-3q1-1 2 0l4 4"/><circle cx="8" cy="9" r="1.2"/></symbol>
+    <symbol id="mic" viewBox="0 0 24 24"><rect x="8.3" y="2" width="7.4" height="13" rx="3.7" fill="currentColor" stroke="none"/><path d="M5.5 11.5a6.5 6.5 0 1 0 13 0M12 18v4m-3.4 0h6.8"/></symbol>
+    <symbol id="timer" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8.4"/><path d="M9.5 2h5M12 6V2m6.3 6.3 2-2M12 14l3.1-3.3"/></symbol>
+    <symbol id="frame" viewBox="0 0 24 24"><rect x="2" y="4.5" width="20" height="15" rx="3"/><path d="M6 11V8.5h3M18 13v2.5h-3"/></symbol>
+    <symbol id="stop" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2.4" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4.3" d="M8.5 6v12m7-12v12"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4.6C6 3 7.4 2.4 8.7 3.2L21 10.6q1.6 1.4 0 2.8L8.7 20.8C7.4 21.6 6 21 6 19.4Z"/></symbol>
+    <symbol id="again" viewBox="0 0 24 24"><path d="M3.6 10a8.6 8.6 0 1 1 1 6M3.6 4v6H10"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2m-8-13v12m-5-5 5 5 5-5"/></symbol>
+    <symbol id="share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10.4 6-3.8m-6 7 6 3.8"/></symbol>
+    <symbol id="heart" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 21S1.3 14.6 1.3 7.9C1.3.9 9 .4 12 6c3-5.6 10.7-5.1 10.7 1.9C22.7 14.6 12 21 12 21Z"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 13 4 4 10-11"/></symbol>
+  </svg>
+  <header>
+    <div class="brand"><img src="assets/disc.svg" width="36" height="36" alt="">偏爱唱片</div>
+    <nav aria-label="关于录音室">
+      <button id="openLetter">
+        <svg viewBox="0 0 32 26" class="envelope" aria-hidden="true"><rect x="2" y="4" width="28" height="19.5" rx="3"/><path d="m3 6 13 9L29 6"/><use href="#heart" x="9" y="7" width="14" height="14" color="var(--red)"/></svg>给哥哥的信
+      </button>
+      <button id="help" aria-label="使用说明"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9a2.7 2.7 0 1 1 4.4 2.1c-1.3 1-1.7 1.1-1.7 2.2m0 3.4h.01"/></svg></button>
+    </nav>
+  </header>
+
+  <main>
+    <div class="greeting">
+      <h1><span id="hello">哥哥，今天想唱什么？</span><svg class="inkheart" aria-hidden="true" viewBox="0 0 63 57"><path d="M20 48C11 39-3 12 8 10c7-1 12 11 13 18C25 13 39-2 48 4c14 10-14 37-31 46M40 39Q52 28 59 28"/></svg></h1>
+      <p id="subtitle">选一张照片，唱完就能存成视频</p>
+    </div>
+
+    <div class="studio">
+      <div class="album">
+        <div class="disc" aria-hidden="true">
+          <div class="grooves"><div class="label"><span>LOVE</span><svg><use href="#heart"/></svg><i></i></div></div>
+        </div>
+        <svg class="notes" aria-hidden="true" viewBox="0 0 85 70">
+          <g transform="rotate(13 20 31)"><path d="M30 42V12Q42 19 44 26"/><ellipse fill="currentColor" stroke="none" cx="23.6" cy="44" rx="8.6" ry="6.5" transform="rotate(-25 24 44)"/></g>
+          <g transform="translate(46 28) rotate(14 11 12)"><path d="M7 23V6L28 0v18M7 10l21-6" stroke-width="3"/><ellipse fill="currentColor" stroke="none" cx="3" cy="24" rx="6" ry="4.5" transform="rotate(-22 2 24)"/><ellipse fill="currentColor" stroke="none" cx="24" cy="19" rx="6" ry="4.5" transform="rotate(-22 24 19)"/></g>
+        </svg>
+        <button id="choose" class="sleeve" aria-label="选择照片">
+          <img id="photo" src="assets/evening.webp" alt="海边晚霞" fetchpriority="high">
+          <span class="tape" aria-hidden="true"></span>
+          <span class="picker"><svg><use href="#picture"/></svg><span id="chooseText">选择照片</span></span>
+        </button>
+        <input type="file" id="imageFile" accept="image/*" hidden>
+        <button id="preview" aria-label="预览完整视频" hidden><svg><use href="#play"/></svg></button>
+      </div>
+
+      <section class="recorder" aria-label="清唱录音">
+        <div class="readout">
+          <div id="time" role="timer" aria-label="录音时长"><span>00</span><b>:</b><span>00</span></div>
+          <span class="state" role="status" id="status"></span>
+        </div>
+        <div class="sound"><canvas id="wave" aria-hidden="true"></canvas><input type="range" id="seek" aria-label="播放进度" min="0" max="100" value="0" step="0.01" hidden></div>
+        <div id="controls">
+          <button class="tool" id="left"><span><svg><use href="#timer"/></svg></span><b>倒计时 3s</b></button>
+          <button class="tool primary" id="center"><span><svg><use href="#mic"/></svg></span><b>开始录音</b></button>
+          <button class="tool" id="right"><span><svg><use href="#frame"/></svg></span><b>原图比例</b></button>
+        </div>
+        <div id="resultMore" hidden>
+          <button id="saveWav">保存原声</button><button id="shareFile" hidden><svg><use href="#share"/></svg>分享视频</button>
+        </div>
+      </section>
+    </div>
+    <p id="message" role="alert" hidden></p>
+  </main>
+
+  <footer>
+    <div class="dedication">
+      <svg aria-hidden="true" viewBox="0 0 34 32"><path d="M2 17v-3a15 15 0 0 1 30 0v3"/><rect x="2" y="14" width="6" height="11" rx="3"/><rect x="26" y="14" width="6" height="11" rx="3"/><use href="#heart" x="10" y="13" width="14" height="14" color="var(--red)"/></svg>
+      <span id="love">想一直做你的头号听众</span>
+    </div>
+  </footer>
+
+  <dialog id="letter" aria-labelledby="to">
+    <button class="dismiss" aria-label="关闭信件"><svg><use href="#close"/></svg></button>
+    <div class="letterContent">
+      <h2 id="to">哥哥，</h2>
+      <p>好喜欢听你清唱啊。就一张照片，你的声音，我就能听好久。</p>
+      <p>所以给你做了这个小小的录音室。以后想唱歌的时候，挑张喜欢的照片，剩下的就交给它啦。</p>
+      <p>还有，那些唱到一半笑场的、唱跑调了想删掉的，也可以唱给我听呀。</p>
+      <p>喜欢听你唱歌，更喜欢你。</p>
+      <p class="sign">你的头号听众 <svg><use href="#heart"/></svg></p>
+    </div>
+  </dialog>
+  <dialog id="info" aria-labelledby="how">
+    <button class="dismiss" aria-label="关闭说明"><svg><use href="#close"/></svg></button>
+    <h2 id="how">怎么录一首歌？</h2>
+    <h3>挑一张照片</h3><p>点封面选图，或者直接用这张晚霞。默认保留整张照片，也可以点「原图比例」换成横屏、竖屏或方形。</p>
+    <h3>准备好就开唱</h3><p>点红色麦克风并允许录音。倒计时结束后再唱，录制中可以暂停。请保持页面在前台，每次最长 10 分钟。</p>
+    <h3>唱完点「结束录音」</h3><p>会自动生成 MP4。先试听，再点「保存视频」。安卓手机可以在「下载」里找到它，然后在 B 站选择视频投稿。</p>
+    <p class="tip">照片和录音由浏览器在本机处理，关闭页面前记得保存。如果微信内无法录音或下载，请用系统浏览器或 Chrome 打开。</p>
+  </dialog>
+  <dialog id="ratio" aria-labelledby="frameTitle">
+    <button class="dismiss" aria-label="关闭画面设置"><svg><use href="#close"/></svg></button>
+    <h2 id="frameTitle">视频画面</h2>
+    <div class="sample"><canvas id="crop"></canvas></div>
+    <div id="formats">
+      <button data-shape="auto">原图</button><button data-shape="wide">16:9</button>
+      <button data-shape="tall">9:16</button><button data-shape="square">1:1</button>
+    </div>
+    <p id="cropNote"></p><button class="solid" id="setRatio">使用这个画面</button>
+  </dialog>
+  <dialog id="delay" aria-labelledby="delayTitle">
+    <button class="dismiss" aria-label="关闭倒计时设置"><svg><use href="#close"/></svg></button>
+    <h2 id="delayTitle">录音倒计时</h2>
+    <div class="options"><button data-count="0">关闭</button><button data-count="3">3 秒</button><button data-count="5">5 秒</button><button data-count="10">10 秒</button></div>
+  </dialog>
+  <dialog id="restart" aria-labelledby="restartTitle">
+    <h2 id="restartTitle">重新录一遍？</h2><p>这次录音将从页面清除。如果喜欢这一版，记得先保存哦。</p>
+    <div class="choices"><button class="dismiss">先留着</button><button class="solid" id="discard">确认重录</button></div>
+  </dialog>
+  <dialog id="movie" aria-label="预览视频">
+    <button class="dismiss" aria-label="关闭视频"><svg><use href="#close"/></svg></button>
+    <video playsinline controls preload="metadata" id="player"></video>
+  </dialog>
+  <noscript>请开启 JavaScript，使用手机浏览器打开这个录音室。</noscript>
+</body>
+</html>
