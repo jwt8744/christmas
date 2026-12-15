@@ -225,3 +225,82 @@ main{overflow-x:clip}
   .recorder{width:89%}
   .dedication{letter-spacing:.01em}
 }
+
+/* Recovery actions remain in reach when WeChat does not return a live mic. */
+#alternative{position:absolute;top:calc(100% + 8px);width:100%}
+#otherWays{min-height:44px;font-size:.875rem;color:#635951;text-decoration:underline;text-underline-offset:5px;text-decoration-color:#cabdaf}
+#fallback h2{padding-right:28px}
+#fallback .choices{margin-top:10px}
+#fallback .choices button{font-size:.94rem;background:#efe9df}
+#tryAgain{margin-top:18px}
+#fallback .fileTip{font-size:.875rem;margin:14px 0}
+#status{white-space:nowrap}
+#status.warn{color:var(--deeper)}
+#alternative:not([hidden])+#resultMore{display:none}
+body[data-stage="opening"] .primary>span,body[data-stage="counting"] .primary>span{background:#8b7770}
+body[data-stage="opening"] .primary>span::before,body[data-stage="counting"] .primary>span::before{border-color:#cbbaac}
+body[data-stage="importing"] .primary>span{background:#efe1d9;color:#b23930}
+dialog.legacy[open]{position:fixed;display:block;inset:0;margin:auto;z-index:100;height:max-content;max-height:86vh;overflow:auto;box-shadow:0 0 0 100vmax #1f1a175c}
+@media(max-width:760px){
+  #alternative{position:static;margin-top:5px}
+  body.has-option footer{padding-top:6px}
+  body.has-option .studio{margin-top:clamp(30px,4.6svh,44px)}
+  #fallback h2{font-size:1.2rem}
+  #fallback .choices button{font-size:.875rem}
+}
+@media(max-width:760px) and (max-height:720px) {
+  body.has-option main{padding-top:8px}
+  body.has-option .studio{margin-top:26px}
+  body.has-option .album{width:min(66vw,33svh)}
+  #alternative{margin-top:0}
+}
+#openWorks svg{width:21px;height:21px}
+#saving .options{margin-top:16px}
+#saving .options button,#workDetail .options button{min-height:44px;height:auto;padding:9px 10px}
+#saving .options button:not([hidden]):not(button:not([hidden]) ~ button){background:#d33b30;color:#fff}
+#resultMore{gap:16px}
+#works{overflow:auto}
+#worksTitle{margin-bottom:12px;padding-right:30px}
+#receiveFromPhone{margin:4px 0 16px}
+#workList{font-size:.9375rem;color:var(--quiet)}
+.workRow{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.workRow + .workRow{border-top:1px solid var(--line)}
+.playWork{flex:1;text-align:left;justify-content:flex-start;gap:11px;min-width:0;padding:12px 0}
+.playWork svg{background:#f9e3da;color:#c23e30;border-radius:50%;width:36px;height:36px;padding:9px}
+.playWork strong,.playWork small{display:block}
+.playWork strong{color:var(--ink);font-weight:560}
+.playWork small{font:normal .8125rem/1.5 Outfit;color:var(--quiet)}
+.removeWork{width:44px;height:44px;margin-right:-8px}
+.removeWork svg{width:19px;height:19px}
+#workDetail .options{grid-template-columns:repeat(auto-fit,minmax(115px,1fr))}
+#workTip,#works .tip{margin-top:15px}
+#workPlayer{width:100%;max-width:100%;min-width:0;max-height:38vh;object-fit:contain;background:#191817;border-radius:9px;margin-bottom:16px}
+#backToWorks{font-size:.88rem;color:var(--deeper);min-height:44px;margin:-12px 0 4px}
+#workMessage:not(:empty){margin-top:12px;font-size:.875rem;color:var(--deeper)}
+#sendWorkToPC:not([hidden]){color:#a72e27;background:#f9e3da}
+@media(max-width:760px){
+  #openWorks svg{width:18px;height:18px}
+  #saving h2{margin-bottom:10px}
+  #saving p{font-size:.9rem}
+  #saving .options{margin-top:10px}
+  #saving .tip{margin-top:12px;padding-top:10px;font-size:.85rem}
+  #workDetail .options{font-size:.9rem}
+  .greeting{max-width:97vw}
+  .greeting p{letter-spacing:.02em}
+}
+@media(max-width:370px){
+  nav{gap:12px}
+  nav button{font-size:.8125rem;gap:4px}
+  .brand{font-size:1rem;gap:6px}
+  .brand img{width:27px;height:27px}
+  .envelope{width:20px}
+  #resultMore{gap:10px}
+  #resultMore button{font-size:.8rem}
+  .greeting p{font-size:.825rem}
+}
+@media(max-width:335px){
+  #openWorks svg{display:none}
+  nav{gap:10px}
+  .brand{letter-spacing:0}
+}
+#resultMore #quickSend{color:var(--deeper);font-weight:550;text-decoration-color:#daafa7}

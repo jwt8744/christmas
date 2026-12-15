@@ -10,11 +10,14 @@
   <link rel="icon" href="assets/disc.svg" type="image/svg+xml">
   <link rel="preload" href="assets/kai.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/evening.webp" as="image">
-  <link rel="stylesheet" href="style.css">
-  <script type="module" src="studio.js"></script>
+  <link rel="stylesheet" href="style.css?v=wx4">
+  <script type="module" src="studio.js?v=wx4"></script>
+  <script type="module" src="transfer.js?v=1"></script>
 </head>
 <body data-stage="idle">
   <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="collection" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="3"/><path d="M6 3.5h12"/><path d="M10 11v6l5-3Z" stroke-width="1.4" fill="currentColor"/></symbol>
+    <symbol id="trash" viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3M6 6l1 14a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-14m-8 4v7m4-7v7"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
     <symbol id="picture" viewBox="0 0 24 24"><path d="M21 12v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h8m3 2h6m-3-3v6M3 17l4-4q1-1 2 0l3 3 3-3q1-1 2 0l4 4"/><circle cx="8" cy="9" r="1.2"/></symbol>
     <symbol id="mic" viewBox="0 0 24 24"><rect x="8.3" y="2" width="7.4" height="13" rx="3.7" fill="currentColor" stroke="none"/><path d="M5.5 11.5a6.5 6.5 0 1 0 13 0M12 18v4m-3.4 0h6.8"/></symbol>
@@ -32,6 +35,7 @@
   <header>
     <div class="brand"><img src="assets/disc.svg" width="36" height="36" alt="">偏爱唱片</div>
     <nav aria-label="关于录音室">
+      <button id="openWorks"><svg><use href="#collection"/></svg>作品</button>
       <button id="openLetter">
         <svg viewBox="0 0 32 26" class="envelope" aria-hidden="true"><rect x="2" y="4" width="28" height="19.5" rx="3"/><path d="m3 6 13 9L29 6"/><use href="#heart" x="9" y="7" width="14" height="14" color="var(--red)"/></svg>给哥哥的信
       </button>
@@ -71,11 +75,14 @@
         <div class="sound"><canvas id="wave" aria-hidden="true"></canvas><input type="range" id="seek" aria-label="播放进度" min="0" max="100" value="0" step="0.01" hidden></div>
         <div id="controls">
           <button class="tool" id="left"><span><svg><use href="#timer"/></svg></span><b>倒计时 3s</b></button>
-          <button class="tool primary" id="center"><span><svg><use href="#mic"/></svg></span><b>开始录音</b></button>
+          <button class="tool primary" id="center" disabled><span><svg><use href="#mic"/></svg></span><b>正在加载</b></button>
           <button class="tool" id="right"><span><svg><use href="#frame"/></svg></span><b>原图比例</b></button>
         </div>
+        <div id="alternative" hidden><button id="otherWays">用手机录音或导入音频</button></div>
         <div id="resultMore" hidden>
           <button id="saveWav">保存原声</button><button id="shareFile" hidden><svg><use href="#share"/></svg>分享视频</button>
+          <button id="quickSend" hidden>传到电脑</button>
+          <button id="saveOptions">更多保存方式</button>
         </div>
       </section>
     </div>
@@ -88,6 +95,61 @@
       <span id="love">想一直做你的头号听众</span>
     </div>
   </footer>
+
+  <input type="file" hidden id="phoneRecord" accept="audio/*" capture="microphone">
+  <input type="file" hidden id="pickAudio" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.oga,.webm,.3gp,.amr">
+  <dialog id="works" aria-labelledby="worksTitle">
+    <button class="dismiss" aria-label="关闭作品"><svg><use href="#close"/></svg></button>
+    <h2 id="worksTitle">我的作品</h2>
+    <button class="solid" id="receiveFromPhone" hidden>接收手机视频</button>
+    <div id="workIndex">
+      <div id="workList"></div>
+      <p class="tip">作品只在这台设备当前应用里。用同一个链接回来就能听，清理应用数据可能会删除作品。</p>
+    </div>
+    <div id="workDetail" hidden>
+      <button id="backToWorks">返回作品列表</button>
+      <video id="workPlayer" playsinline webkit-playsinline controls preload="metadata"></video>
+      <div class="options">
+        <button id="sendWorkToPC" hidden>传到电脑</button>
+        <button id="shareWork" hidden>分享视频</button>
+        <button id="saveWorkAs" hidden>另存为文件</button>
+        <button id="downloadWork" hidden>下载 MP4</button>
+      </div>
+      <p id="workTip" class="tip"></p>
+    </div>
+    <div id="deleteConfirm" hidden>
+      <p id="removeTitle"></p>
+      <div class="choices"><button id="cancelRemove">先留着</button><button class="solid" id="confirmRemove">确认删除</button></div>
+    </div>
+    <p id="workMessage" role="status"></p>
+  </dialog>
+
+  <dialog id="saving" aria-labelledby="saveTitle">
+    <button class="dismiss" aria-label="返回录音室"><svg><use href="#close"/></svg></button>
+    <h2 id="saveTitle">保存这首歌</h2>
+    <p id="saveTip"></p>
+    <div class="options">
+      <button id="nativeShare">分享视频文件</button>
+      <button id="saveAs">选择位置另存为</button>
+      <button id="directDownload">下载 MP4 文件</button>
+      <button id="sendToPC" hidden>传到电脑</button>
+      <button id="storeLocal">存到作品</button>
+      <button id="openPlayer">打开视频播放器</button>
+    </div>
+    <p class="tip" id="stayTip">确认文件已保存后再关闭页面。</p>
+  </dialog>
+
+  <dialog id="fallback" aria-labelledby="fallbackTitle">
+    <button class="dismiss" aria-label="关闭"><svg><use href="#close"/></svg></button>
+    <h2 id="fallbackTitle">换种方式录音</h2>
+    <p id="fallbackText"></p>
+    <button class="solid" id="tryAgain">重新连接麦克风</button>
+    <div class="choices">
+      <button id="recordPhone">用手机录音</button>
+      <button id="importFile">选择录音文件</button>
+    </div>
+    <p class="fileTip">手机可能会打开录音机或文件选择器。选好录音后，会用当前照片自动合成视频。</p>
+  </dialog>
 
   <dialog id="letter" aria-labelledby="to">
     <button class="dismiss" aria-label="关闭信件"><svg><use href="#close"/></svg></button>
@@ -104,9 +166,10 @@
     <button class="dismiss" aria-label="关闭说明"><svg><use href="#close"/></svg></button>
     <h2 id="how">怎么录一首歌？</h2>
     <h3>挑一张照片</h3><p>点封面选图，或者直接用这张晚霞。默认保留整张照片，也可以点「原图比例」换成横屏、竖屏或方形。</p>
-    <h3>准备好就开唱</h3><p>点红色麦克风并允许录音。倒计时结束后再唱，录制中可以暂停。请保持页面在前台，每次最长 10 分钟。</p>
-    <h3>唱完点「结束录音」</h3><p>会自动生成 MP4。先试听，再点「保存视频」。安卓手机可以在「下载」里找到它，然后在 B 站选择视频投稿。</p>
-    <p class="tip">照片和录音由浏览器在本机处理，关闭页面前记得保存。如果微信内无法录音或下载，请用系统浏览器或 Chrome 打开。</p>
+    <h3>准备好就开唱</h3><p>点红色麦克风并允许录音。倒计时结束后再唱，录制中可以暂停。请保持页面在前台，每次最长 10 分钟。<br>如果微信没有开始计时，点「用手机录音或导入音频」可换种方式录制，也可以选一段现有录音。</p>
+    <h3>唱完点「结束录音」</h3><p>生成 MP4 后，点封面预览。iPhone 的系统分享菜单里可以选「存储视频」。如果按钮显示「存到作品」，点它就能把视频留在本机，之后从右上角「作品」打开。</p>
+    <h3>传到电脑</h3><p>在电脑打开同一个链接，点「作品」里的「接收手机视频」。手机和电脑连上同一 Wi-Fi，点手机上的「传到电脑」，输入接收码即可。</p>
+    <p class="tip">照片和录音都在本机处理。「作品」只保存在当前应用里，未写入手机相册。清理应用数据可能会删除作品。</p>
   </dialog>
   <dialog id="ratio" aria-labelledby="frameTitle">
     <button class="dismiss" aria-label="关闭画面设置"><svg><use href="#close"/></svg></button>
@@ -124,13 +187,24 @@
     <div class="options"><button data-count="0">关闭</button><button data-count="3">3 秒</button><button data-count="5">5 秒</button><button data-count="10">10 秒</button></div>
   </dialog>
   <dialog id="restart" aria-labelledby="restartTitle">
-    <h2 id="restartTitle">重新录一遍？</h2><p>这次录音将从页面清除。如果喜欢这一版，记得先保存哦。</p>
+    <h2 id="restartTitle">重新录一遍？</h2><p id="restartText">这次录音将从页面清除。如果喜欢这一版，记得先保存哦。</p>
     <div class="choices"><button class="dismiss">先留着</button><button class="solid" id="discard">确认重录</button></div>
   </dialog>
   <dialog id="movie" aria-label="预览视频">
     <button class="dismiss" aria-label="关闭视频"><svg><use href="#close"/></svg></button>
-    <video playsinline controls preload="metadata" id="player"></video>
+    <video playsinline webkit-playsinline controls preload="metadata" id="player"></video>
   </dialog>
-  <noscript>请开启 JavaScript，使用手机浏览器打开这个录音室。</noscript>
+  <noscript>请开启 JavaScript 来使用录音室。</noscript>
+  <script>
+    // If a WebView drops the initial script request, don't leave a dead mic button.
+    setTimeout(function () {
+      var button = document.getElementById('center')
+      if (document.body.dataset.loaded) return
+      button.disabled = false
+      button.lastElementChild.textContent = '重新加载'
+      document.getElementById('subtitle').textContent = '录音页还没加载好，点下方按钮重试'
+      button.onclick = function () { location.reload() }
+    }, 10000)
+  </script>
 </body>
 </html>

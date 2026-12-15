@@ -1,0 +1,7 @@
+#pair h2{padding-right:30px}
+#pairCode,#pairDigits{width:100%;background:#f1ede6;font:2.2rem/1.5 Outfit,system-ui,sans-serif;letter-spacing:.07em;border-radius:12px;padding:10px;text-align:center;margin:20px 0 6px;color:var(--ink)}
+#pairDigits{font-size:1.5rem;cursor:text;user-select:text}
+#pairDigits::placeholder{font-size:1rem;color:#68605b}
+#pairState{color:var(--quiet);font-size:.9rem;text-align:center;margin:14px 0 0}
+#pairAction,#pairForm button{margin-top:12px}
+#pairProgress{display:block;width:100%;margin-top:12px;accent-color:var(--red)}
