@@ -325,3 +325,36 @@ dialog.legacy[open]{position:fixed;display:block;inset:0;margin:auto;z-index:100
   #countdown{inset:-20px 0 111px;gap:3px}
   #countdown strong{font-size:.875rem}
 }
+
+/* A removable note stays in the page flow, never above the microphone. */
+#browserNote{width:min(calc(100% - 2 * var(--pad)),390px);margin:9px auto 0;padding:10px 14px 9px;position:relative;background:#faeade;color:#594138;border-radius:12px;font-size:.875rem;line-height:1.55}
+#browserNote strong{display:flex;align-items:center;gap:6px;font-size:.96rem;color:#8c3629;margin:0 30px 3px 0}
+#browserNote svg{width:18px;height:18px}
+#browserNote p{margin:0}
+#dismissNote{position:absolute;top:0;right:0;width:44px;height:44px;color:#795a4d}
+.noteFoot{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:.8125rem;color:#705044;min-height:24px}
+#copyStudio{color:#9f3226;font-weight:600;text-decoration:underline;text-underline-offset:3px;min-height:44px;flex:none;padding:0 8px;margin:-9px -8px -10px 0}
+#copyFeedback:not(:empty){font-size:.84rem;margin:8px 0 2px}
+#studioLink{display:block;width:100%;margin:6px 0;padding:8px;background:var(--paper);border-radius:6px;cursor:text;user-select:text;-webkit-user-select:text}
+#browserReminder{margin-top:3px;color:#9c382b;letter-spacing:0}
+@media(max-width:760px){
+  #browserNote:not([hidden])+main{padding:clamp(14px,2svh,23px) 0 0}
+  #browserNote:not([hidden])+main .studio{margin-top:clamp(22px,3.7svh,40px)}
+  #browserNote:not([hidden])+main .album{width:min(70vw,32svh,350px)}
+  #browserNote:not([hidden])+main .recorder{margin-top:clamp(24px,4.3svh,52px)}
+  #browserNote:not([hidden])+main .sound{height:clamp(38px,6svh,62px);margin:5px auto clamp(16px,2.6svh,30px)}
+  #browserNote:not([hidden])~footer{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+}
+@media(max-width:370px){
+  #browserNote{width:calc(100% - 24px);font-size:.8125rem;padding-inline:11px}
+  .noteFoot{font-size:.78rem}
+}
+@media(max-width:760px) and (max-height:625px){
+  #browserNote{margin-top:3px}
+  #browserNote:not([hidden])+main{padding-top:11px}
+  #browserNote:not([hidden])+main h1{margin-bottom:0}
+  #browserNote:not([hidden])+main #subtitle{display:none}
+  #browserNote:not([hidden])+main .studio{margin-top:20px}
+  #browserNote:not([hidden])+main .sound{height:32px;margin:3px auto 14px}
+  #browserNote:not([hidden])+main .tool{gap:8px}
+}

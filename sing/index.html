@@ -335,6 +335,39 @@ dialog.legacy[open]{position:fixed;display:block;inset:0;margin:auto;z-index:100
   #countdown{inset:-20px 0 111px;gap:3px}
   #countdown strong{font-size:.875rem}
 }
+
+/* A removable note stays in the page flow, never above the microphone. */
+#browserNote{width:min(calc(100% - 2 * var(--pad)),390px);margin:9px auto 0;padding:10px 14px 9px;position:relative;background:#faeade;color:#594138;border-radius:12px;font-size:.875rem;line-height:1.55}
+#browserNote strong{display:flex;align-items:center;gap:6px;font-size:.96rem;color:#8c3629;margin:0 30px 3px 0}
+#browserNote svg{width:18px;height:18px}
+#browserNote p{margin:0}
+#dismissNote{position:absolute;top:0;right:0;width:44px;height:44px;color:#795a4d}
+.noteFoot{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:.8125rem;color:#705044;min-height:24px}
+#copyStudio{color:#9f3226;font-weight:600;text-decoration:underline;text-underline-offset:3px;min-height:44px;flex:none;padding:0 8px;margin:-9px -8px -10px 0}
+#copyFeedback:not(:empty){font-size:.84rem;margin:8px 0 2px}
+#studioLink{display:block;width:100%;margin:6px 0;padding:8px;background:var(--paper);border-radius:6px;cursor:text;user-select:text;-webkit-user-select:text}
+#browserReminder{margin-top:3px;color:#9c382b;letter-spacing:0}
+@media(max-width:760px){
+  #browserNote:not([hidden])+main{padding:clamp(14px,2svh,23px) 0 0}
+  #browserNote:not([hidden])+main .studio{margin-top:clamp(22px,3.7svh,40px)}
+  #browserNote:not([hidden])+main .album{width:min(70vw,32svh,350px)}
+  #browserNote:not([hidden])+main .recorder{margin-top:clamp(24px,4.3svh,52px)}
+  #browserNote:not([hidden])+main .sound{height:clamp(38px,6svh,62px);margin:5px auto clamp(16px,2.6svh,30px)}
+  #browserNote:not([hidden])~footer{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+}
+@media(max-width:370px){
+  #browserNote{width:calc(100% - 24px);font-size:.8125rem;padding-inline:11px}
+  .noteFoot{font-size:.78rem}
+}
+@media(max-width:760px) and (max-height:625px){
+  #browserNote{margin-top:3px}
+  #browserNote:not([hidden])+main{padding-top:11px}
+  #browserNote:not([hidden])+main h1{margin-bottom:0}
+  #browserNote:not([hidden])+main #subtitle{display:none}
+  #browserNote:not([hidden])+main .studio{margin-top:20px}
+  #browserNote:not([hidden])+main .sound{height:32px;margin:3px auto 14px}
+  #browserNote:not([hidden])+main .tool{gap:8px}
+}
 </style>
 </head>
 <body data-stage="idle">
@@ -366,10 +399,23 @@ dialog.legacy[open]{position:fixed;display:block;inset:0;margin:auto;z-index:100
     </nav>
   </header>
 
+  <aside id="browserNote" aria-labelledby="browserTitle" hidden>
+    <button id="dismissNote" aria-label="收起提示，留在这里录歌"><svg aria-hidden="true"><use href="#close"/></svg></button>
+    <strong id="browserTitle"><svg aria-hidden="true"><use href="#download"/></svg>想把视频存到手机？</strong>
+    <p id="browserStep"></p>
+    <div class="noteFoot">
+      <span id="browserLimit"></span>
+      <button id="copyStudio" aria-label="复制录音室链接">复制链接</button>
+    </div>
+    <p id="copyFeedback" role="status"></p>
+    <input id="studioLink" aria-label="录音室链接，长按复制" readonly hidden>
+  </aside>
+
   <main>
     <div class="greeting">
       <h1><span id="hello">哥哥，今天想唱什么？</span><svg class="inkheart" aria-hidden="true" viewBox="0 0 63 57"><path d="M20 48C11 39-3 12 8 10c7-1 12 11 13 18C25 13 39-2 48 4c14 10-14 37-31 46M40 39Q52 28 59 28"/></svg></h1>
       <p id="subtitle">选一张照片，唱完就能存成视频</p>
+      <p id="browserReminder" hidden>想存到手机，下次请先用浏览器打开再录。</p>
     </div>
 
     <div class="studio">
@@ -433,7 +479,7 @@ dialog.legacy[open]{position:fixed;display:block;inset:0;margin:auto;z-index:100
     <h2 id="worksTitle">我的作品</h2>
     <div id="workIndex">
       <div id="workList"></div>
-      <p class="tip">作品只在这台设备当前应用里。用同一个链接回来就能听，清理应用数据可能会删除作品。</p>
+      <p class="tip">请在这台设备上，用原来的应用打开同一网址回听。换到其他浏览器看不到这些作品。清理应用数据可能会删除作品。</p>
     </div>
     <div id="workDetail" hidden>
       <button id="backToWorks">返回作品列表</button>
@@ -1655,13 +1701,57 @@ const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform ==
 const mobile = ios || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
   (navigator.maxTouchPoints > 0 && !/Windows NT|WindowsWechat|MacWechat|Macintosh|CrOS/i.test(navigator.userAgent))
 const android = /Android/i.test(navigator.userAgent)
-// WeChat can attach its bridge after the module has started.
-const embedded = () => mobile && (!!window.WeixinJSBridge ||
-  /MicroMessenger|WeChat|Weixin|XWEB|QQ\/|;\s*wv\)/i.test(navigator.userAgent))
+// The same link in another app opens a separate library. Offer the switch
+// before recording, never navigate away or interrupt a microphone gesture.
+const inWeChat = () => mobile && (!!window.WeixinJSBridge ||
+  /MicroMessenger|WeChat|Weixin/i.test(navigator.userAgent))
+const embedded = () => inWeChat() || (mobile &&
+  /XWEB|QQ\/|;\s*wv\)|FBAN\/|FBAV\/|Instagram|DingTalk|Lark\/|BytedanceWebview/i.test(navigator.userAgent))
 // Android WeChat exposes both picker functions but cancels the host request
 // before a system UI appears. Checking typeof alone produces dead controls.
 const wechatAndroid = () => android && (!!window.WeixinJSBridge ||
   /MicroMessenger|WeChat|Weixin|XWEB/i.test(navigator.userAgent))
+const noteKey = 'first-listener:browser-note-v1'
+let noteClosed = false
+try { noteClosed = sessionStorage.getItem(noteKey) === 'closed' } catch {}
+const browserStep = () => inWeChat()
+  ? '录歌前，点右上角「···」选「在浏览器打开」。'
+  : '先复制链接，用手机浏览器打开后再录歌。'
+const browserLimit = () => inWeChat() ? '微信里的录音不会同步到浏览器。' : '这里的录音不会同步到浏览器。'
+function updateBrowserNote() {
+  const show = embedded() && model.stage === 'idle' && !noteClosed
+  $('browserNote').hidden = !show
+  if (show) {
+    $('browserStep').textContent = browserStep()
+    $('browserLimit').textContent = browserLimit()
+  }
+  $('browserReminder').hidden = !embedded() || model.stage !== 'done'
+}
+$('dismissNote').onclick = () => {
+  noteClosed = true
+  try { sessionStorage.setItem(noteKey, 'closed') } catch {}
+  updateBrowserNote()
+}
+$('copyStudio').onclick = async () => {
+  // Keep the entry point and build version, not tracking parameters added by chat.
+  const link = new URL(location.origin + location.pathname)
+  link.searchParams.set('v','wx8')
+  const field = $('studioLink')
+  field.hidden = true
+  try {
+    await navigator.clipboard.writeText(link.href)
+    $('copyFeedback').textContent = '链接已复制，粘贴到手机浏览器就能打开。'
+  } catch {
+    $('copyFeedback').textContent = '请长按下方链接复制，再粘贴到手机浏览器。'
+    field.value = link.href
+    field.hidden = false
+    if (!$('browserNote').hidden) { field.focus(); field.select() }
+  }
+}
+document.addEventListener('WeixinJSBridgeReady', () => {
+  updateBrowserNote()
+  if (model.stage === 'done' && !storing && !writingFile) saveButton()
+})
 let cueTimer
 function countBeat(n) {
   $('seconds').textContent = n
@@ -1682,13 +1772,11 @@ function openDialog(id) {
 $('openLetter').onclick = () => openDialog('letter')
 $('help').onclick = () => {
   const info = $('fileSupport')
-  info.hidden = !phoneFiles() || !embedded()
+  info.hidden = !embedded()
   if (!info.hidden) {
-    info.textContent = wechatAndroid() ? '唱完点「存到作品」，以后用这台手机从微信打开链接就能回听。作品只保存在微信里。'
-      : canPick() ? '这台手机可以尝试「存到手机」。选好位置后，请等到页面显示已保存的文件名。'
-      : canFolder() ? '这台手机可以尝试「选文件夹」。建议新建一个「清唱」文件夹。'
-      : typeof navigator.share === 'function' && !shareBlocked ? '当前应用没有提供文件选择器。合成后会检查能否分享 MP4 文件。'
-      : '当前应用没有开放手机文件保存或分享。可以用「存到作品」在本机回听。'
+    info.textContent = model.stage === 'idle'
+      ? '想把视频存到手机？' + browserStep() + browserLimit() + '留在这里也能录歌，唱完可以存到「作品」。'
+      : '请先留在当前页面保存这次录音。' + browserLimit() + '下次想下载 MP4 到手机，请先用浏览器打开链接再录。'
   }
   openDialog('info')
 }
@@ -1735,6 +1823,7 @@ function setStage(stage) {
   $('singCue').hidden = true
   $('countdown').hidden = stage !== 'counting'
   document.body.dataset.stage = model.stage = stage
+  updateBrowserNote()
   const idle = stage === 'idle', done = stage === 'done'
   $('choose').disabled = !idle
   $('preview').hidden = !done
@@ -2132,7 +2221,9 @@ function saveButton() {
   $('resultMore').hidden = $('saveOptions').hidden && $('shareFile').hidden && $('saveWav').hidden
   if (inWechat || local) {
     tool(center, 'collection', storedId ? '查看作品' : '存到作品', storedId ? openWorks : saveLocal)
-    $('subtitle').textContent = storedId ? '已存到右上角「作品」，随时回来听' : '点封面看视频，喜欢就存到本机「作品」'
+    $('subtitle').textContent = embedded()
+      ? (storedId ? '已存到「作品」，不会同步到浏览器' : '这首歌先存到「作品」，不会同步到浏览器')
+      : storedId ? '已存到右上角「作品」，随时回来听' : '点封面看视频，喜欢就存到本机「作品」'
   } else if (phoneFiles() && (canPick() || canFolder()) && !canDownload()) {
     tool(center,'download',canPick() ? '存到手机' : '选文件夹',save)
     $('subtitle').textContent = saved ? 'MP4 已保存到你选的位置' : canPick() ? '选择手机里的保存位置，存成 MP4' : '选择一个新文件夹，存入这首歌的 MP4'
@@ -2343,7 +2434,7 @@ async function saveLocal() {
     })
     if (video !== file) return
     storedId = info.id
-    notify(wechatAndroid() ? '视频只保存在本机微信里，清理数据可能会删除。' : '已存到右上角「作品」，清理应用数据可能会删除。')
+    notify(embedded() ? '清理应用数据可能会删除作品。' : '已存到右上角「作品」，清理应用数据可能会删除。')
   } catch (e) {
     if (video === file) notify(plainError(e,'本机保存暂时不可用，请先保留当前页面。'))
   } finally {
@@ -2379,7 +2470,7 @@ function workActions(note = '') {
   $('workTip').textContent = ios && sharing
     ? '在系统分享菜单里选择「存储视频」即可存入相册。'
     : canFolder() ? '请选择一个专用文件夹。已有的同名文件会保留。'
-    : embedded() && !canPick() && !sharing ? '这首歌只保存在本机「作品」里。清理应用数据可能会删除作品。'
+    : embedded() && !canPick() && !sharing ? '这首歌只在当前应用的「作品」里，换到浏览器不会同步。下次想存到手机，请先用浏览器打开链接再录。'
     : '当前播放的是这台设备里的作品副本。'
   workStatus(note)
 }
