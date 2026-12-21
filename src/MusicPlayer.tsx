@@ -1,212 +1,135 @@
 import { useEffect, useRef, useState } from 'react'
-import { Icon } from './Marks'
 import './music.css'
 
-const playerUrl = 'https://w.soundcloud.com/player/?url=https%3A%2F%2Fapi.soundcloud.com%2Ftracks%2F1393125511'
-  + '&auto_play=false&show_artwork=false&sharing=false&liking=false&download=false&buying=false&show_comments=false&show_playcount=false'
+const song = '1999170057'
+export const songPage = 'https://music.163.com/song?id=' + song
+const audioUrl = 'https://music.163.com/song/media/outer/url?id=' + song + '.mp3'
 const trackLabel = 'Christmas List · Anson Seabra'
-type Widget = {
-  play(): void
-  pause(): void
-  bind(event: string, handler: (data?: { currentPosition?: number }) => void): void
-  unbind(event: string): void
-}
-type WidgetAPI = {
-  (frame: HTMLIFrameElement): Widget
-  Events: Record<'READY' | 'PLAY' | 'PAUSE' | 'FINISH' | 'ERROR' | 'PLAY_PROGRESS', string>
-}
-type MusicWindow = Window & { SC?: { Widget: WidgetAPI } }
-let apiPromise: Promise<WidgetAPI> | undefined
-
-function loadWidgetAPI(): Promise<WidgetAPI> {
-  const soundCloud = (window as MusicWindow).SC
-  if (soundCloud?.Widget) return Promise.resolve(soundCloud.Widget)
-  if (apiPromise) return apiPromise
-  apiPromise = new Promise<WidgetAPI>((resolve, reject) => {
-    const script = document.createElement('script')
-    const fail = () => {
-      window.clearTimeout(timeout)
-      script.remove()
-      reject(new Error('音乐暂时无法连接'))
-    }
-    const timeout = window.setTimeout(fail, 12000)
-    script.async = true
-    script.src = 'https://w.soundcloud.com/player/api.js'
-    script.onerror = fail
-    script.onload = () => {
-      const api = (window as MusicWindow).SC?.Widget
-      if (!api) { fail(); return }
-      window.clearTimeout(timeout)
-      resolve(api)
-    }
-    document.head.append(script)
-  }).catch(error => {
-    apiPromise = undefined
-    throw error
-  })
-  return apiPromise
-}
-
 const labels = {
   paused: '播放配乐',
   loading: '正在加载配乐，点击取消',
   playing: '暂停配乐',
-  blocked: '收起播放提示',
   error: '重试配乐',
 }
 type Playback = keyof typeof labels
 
 export default function MusicPlayer() {
   const container = useRef<HTMLDivElement>(null)
-  const frame = useRef<HTMLIFrameElement>(null)
+  const player = useRef<HTMLAudioElement>(null)
   const toggle = useRef<() => void>(() => {})
-  const [attempt, setAttempt] = useState(0)
   const [state, setState] = useState<Playback>('paused')
   const [showError, setShowError] = useState(false)
 
   useEffect(() => {
-    const element = frame.current
-    if (!element) return
-    let alive = true
-    let ready = false
-    let shouldPlay = true
-    let manual = attempt > 0
-    let hasStarted = false
-    let lastPosition = 0
-    let playback: Playback = manual ? 'loading' : 'paused'
-    let widget: Widget | undefined
-    let startTimer: number | undefined
-    const bound: string[] = []
-    const update = (next: Playback) => {
-      playback = next
+    const audio = player.current!
+    let intent = true
+    let started = false
+    let manual = false
+    let generation = 0
+    let timer: number | undefined
+    let notice: number | undefined
+
+    function stop(next: Playback = 'paused') {
+      generation++
+      intent = false
+      window.clearTimeout(timer)
+      audio.pause()
       setState(next)
     }
-    const fail = () => {
-      if (!alive || playback === 'error') return
-      window.clearTimeout(deadline)
-      window.clearTimeout(startTimer)
-      shouldPlay = false
-      update('error')
-      setShowError(manual || hasStarted)
-      widget?.pause()
-    }
-    const deadline = window.setTimeout(fail, 16000)
-    // A cross-origin play command can be rejected even after a tap in the parent page.
-    // Keep this exact widget mounted so the user can grant playback inside its frame.
-    const requestDirectTap = () => {
-      if (!manual || !shouldPlay || document.hidden || playback !== 'loading') return
-      window.clearTimeout(startTimer)
-      update('blocked')
-    }
-    const playWhenVisible = () => {
-      if (!ready || !shouldPlay || document.hidden || playback === 'blocked') return
-      if (manual) {
-        window.clearTimeout(startTimer)
-        startTimer = window.setTimeout(requestDirectTap, 6500)
+    function failed() {
+      if (!intent) return
+      stop('error')
+      if (manual || started) {
+        setShowError(true)
+        notice = window.setTimeout(() => setShowError(false), 5500)
       }
-      widget?.play()
     }
-    const pause = () => {
-      shouldPlay = false
-      manual = false
-      window.clearTimeout(startTimer)
-      update('paused')
-      if (ready) widget?.pause()
+    function waiting() {
+      if (!intent) return
+      if (manual || started) setState('loading')
+      window.clearTimeout(timer)
+      timer = window.setTimeout(failed, 20000)
     }
+    function playing() {
+      if (!intent || document.hidden) { audio.pause(); return }
+      window.clearTimeout(timer)
+      started = true
+      setShowError(false)
+      setState('playing')
+    }
+    function paused() {
+      // Keep the icon in sync with OS interruptions and external media controls.
+      if (audio.paused && !document.hidden && intent && started) stop()
+    }
+    function play() {
+      if (!intent || document.hidden) return
+      const attempt = ++generation
+      window.clearTimeout(notice)
+      setShowError(false)
+      if (audio.error) audio.load()
+      waiting()
+      // Keep play() inside the tap handler. Awaiting a network call loses iOS activation.
+      void audio.play().catch(error => {
+        if (attempt !== generation) return
+        if (error.name === 'NotAllowedError' && !manual) {
+          window.clearTimeout(timer)
+          setState('paused')
+        } else failed()
+      })
+    }
+
     toggle.current = () => {
-      if (playback === 'error') {
-        setShowError(false)
-        update('loading')
-        setAttempt(count => count + 1)
-      } else if (playback === 'paused') {
-        manual = true
-        shouldPlay = true
-        update('loading')
-        playWhenVisible()
-      } else {
-        pause()
-      }
+      if (intent && (started || manual)) { stop(); return }
+      manual = true
+      intent = true
+      play()
     }
     const firstGesture = (event: Event) => {
-      if (!event.isTrusted || container.current?.contains(event.target as Node)) return
-      if (playback === 'blocked') pause()
-      else if (!hasStarted && !manual) playWhenVisible()
+      if (event.isTrusted && !container.current?.contains(event.target as Node)) tryAutoplay()
+    }
+    const tryAutoplay = () => {
+      if (!started && !manual && intent) play()
     }
     const visibility = () => {
       if (document.hidden) {
-        window.clearTimeout(startTimer)
-        if (ready) widget?.pause()
-      } else playWhenVisible()
+        generation++
+        window.clearTimeout(timer)
+        audio.pause()
+        setState('paused')
+      } else if (intent) play()
     }
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && playback === 'blocked') pause()
-    }
-
-    document.addEventListener('pointerup', firstGesture, true)
+    audio.addEventListener('playing', playing)
+    audio.addEventListener('waiting', waiting)
+    audio.addEventListener('pause', paused)
+    audio.addEventListener('error', failed)
+    document.addEventListener('WeixinJSBridgeReady', tryAutoplay)
+    document.addEventListener('touchend', firstGesture, true)
+    document.addEventListener('click', firstGesture, true)
     document.addEventListener('keydown', firstGesture, true)
-    document.addEventListener('keydown', escape)
     document.addEventListener('visibilitychange', visibility)
-    void loadWidgetAPI().then(api => {
-      if (!alive || playback === 'error') return
-      widget = api(element)
-      const bind = (event: keyof WidgetAPI['Events'], handler: (data?: { currentPosition?: number }) => void) => {
-        bound.push(api.Events[event])
-        widget!.bind(api.Events[event], data => { if (alive && playback !== 'error') handler(data) })
-      }
-      bind('READY', () => {
-        window.clearTimeout(deadline)
-        ready = true
-        playWhenVisible()
-      })
-      bind('PLAY', () => {
-        if (!shouldPlay || document.hidden) widget?.pause()
-      })
-      bind('PLAY_PROGRESS', data => {
-        if (!shouldPlay || document.hidden) { widget?.pause(); return }
-        const position = data?.currentPosition ?? 0
-        const moved = position > lastPosition
-        lastPosition = position
-        if (moved && playback !== 'playing') {
-          window.clearTimeout(startTimer)
-          hasStarted = true
-          manual = false
-          update('playing')
-        }
-      })
-      bind('PAUSE', () => {
-        if (playback === 'playing') update('paused')
-        else requestDirectTap()
-      })
-      bind('FINISH', () => {
-        lastPosition = 0
-        shouldPlay = false
-        update('paused')
-      })
-      bind('ERROR', fail)
-    }).catch(fail)
+    tryAutoplay()
     return () => {
-      alive = false
-      window.clearTimeout(deadline)
-      window.clearTimeout(startTimer)
-      document.removeEventListener('pointerup', firstGesture, true)
+      generation++
+      window.clearTimeout(timer)
+      window.clearTimeout(notice)
+      audio.removeEventListener('playing', playing)
+      audio.removeEventListener('waiting', waiting)
+      audio.removeEventListener('pause', paused)
+      audio.removeEventListener('error', failed)
+      document.removeEventListener('WeixinJSBridgeReady', tryAutoplay)
+      document.removeEventListener('touchend', firstGesture, true)
+      document.removeEventListener('click', firstGesture, true)
       document.removeEventListener('keydown', firstGesture, true)
-      document.removeEventListener('keydown', escape)
       document.removeEventListener('visibilitychange', visibility)
-      for (const event of bound) widget?.unbind(event)
+      audio.pause()
       toggle.current = () => {}
     }
-  }, [attempt])
-
-  useEffect(() => {
-    if (!showError) return
-    const timeout = window.setTimeout(() => setShowError(false), 5000)
-    return () => window.clearTimeout(timeout)
-  }, [showError])
+  }, [])
 
   const playing = state === 'playing'
-  const blocked = state === 'blocked'
   const label = labels[state]
   return <div className="post-music" ref={container}>
+    <audio ref={player} src={audioUrl} preload="none" playsInline />
     <button type="button" className="small-round music-trigger" onClick={() => toggle.current()}
       aria-label={label} aria-pressed={playing} title={label + ' · ' + trackLabel}>
       {state === 'loading' ? <span aria-hidden="true" className="music-spinner" /> : (
@@ -221,14 +144,6 @@ export default function MusicPlayer() {
     <div role="status" className="music-feedback">
       {state === 'loading' && '正在加载《Christmas List》…'}
       {showError && '暂时连不上音乐，点音符重试'}
-    </div>
-    <div className={'music-unlock' + (blocked ? ' is-open' : '')} aria-hidden={!blocked}>
-      {blocked && <div className="music-instruction">
-        <span role="status">点下方播放键，开启圣诞配乐</span>
-        <button type="button" aria-label="关闭播放提示" onClick={() => toggle.current()}><Icon name="close" size={16}/></button>
-      </div>}
-      <iframe key={attempt} ref={frame} className="music-engine" src={playerUrl} title={trackLabel}
-        tabIndex={blocked ? 0 : -1} allow="autoplay; encrypted-media" referrerPolicy="strict-origin-when-cross-origin" />
     </div>
   </div>
 }

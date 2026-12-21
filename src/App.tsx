@@ -4,7 +4,7 @@ import { useAlbum } from './album'
 import { Icon, PostalMark } from './Marks'
 import WinterSky from './WinterSky'
 import PhotoDialog from './PhotoDialog'
-import MusicPlayer from './MusicPlayer'
+import MusicPlayer, { songPage } from './MusicPlayer'
 import { useHandGestures } from './useHandGestures'
 
 const TreeScene = lazy(() => import('./TreeScene'))
@@ -30,7 +30,7 @@ function Help({onClose}:{onClose:()=>void}) {
       <dt><Icon name="hand"/>用手势</dt><dd>点右上角的手掌并允许使用前置摄像头。张开手掌让星光散开，握拳重新成树。移动手掌可以转动树，捏合拇指和食指可以打开或收回正面的照片。</dd>
     </dl>
     <p>摄像头画面只在你的设备上识别。</p>
-    <p className="music-credit">配乐 · <a href="https://soundcloud.com/ansonseabra/christmas-list" target="_blank" rel="noreferrer">Anson Seabra《Christmas List》</a></p>
+    <p className="music-credit">配乐 · <a href={songPage} target="_blank" rel="noreferrer">Anson Seabra《Christmas List》</a></p>
   </dialog>
 }
 
