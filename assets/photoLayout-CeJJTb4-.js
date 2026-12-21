@@ -1,0 +1,1 @@
+const n=[-.58,2.78,-.91,0,.91,-2.78,.58];function e(t,o){const a=Math.floor(o/2),h=t===0?a:t<=a?t-1:t;return{fraction:o===1?.51:.81-.71*h/(o-1),angle:o===n.length?n[h]:(h-a)*2.4}}function r(t){const o=Math.round(288*Math.min(1,t)),a=Math.round(288/Math.max(1,t));return{imageWidth:o,imageHeight:a,width:o+32,height:a+88}}export{e as a,r as p};
