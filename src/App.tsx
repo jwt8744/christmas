@@ -121,7 +121,6 @@ export default function App() {
     <section className="dedication" aria-label="圣诞贺词">
       <h1 className="greeting" lang="en"><span>Merry</span> <span>Christmas</span></h1>
       <div className="gold-rule" aria-hidden="true"><i/><b>✦</b><i/></div>
-      <p>给你的一棵圣诞树。<br/>愿这个冬天，总有一盏灯为你亮着。</p>
       {status === 'invalid' ? <p role="status">请打开收到的完整礼物链接。</p> :
         <button ref={mainButton} className="open-album" disabled={status === 'loading'} onClick={status === 'error' ? retry : openFront}>
           <Icon name="photo" size={21}/>

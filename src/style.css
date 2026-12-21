@@ -52,7 +52,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {outline:2px s
 .greeting {margin:0;font:400 clamp(48px,6.6vw,108px)/1.08 var(--serif);letter-spacing:-.025em;color:var(--cream)}
 .greeting span {display:block}
 .greeting span:last-child {color:#e5c789}
-.gold-rule {display:flex;align-items:center;width:79px;gap:7px;margin:clamp(22px,4.2vh,48px) 0 17px;color:#bc9a5c}
+.gold-rule {display:flex;align-items:center;width:79px;gap:7px;margin:clamp(18px,3.2vh,34px) 0 0;color:#bc9a5c}
 .gold-rule i {height:1px;background:#9b8050;flex:1}
 .gold-rule i:last-child {flex:.42}
 .gold-rule b {font-size:10px;font-weight:400;line-height:1}
@@ -95,10 +95,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {outline:2px s
  .greeting {display:flex;align-items:baseline;justify-content:center;gap:.24em;font-size:clamp(28px,9.8vw,58px);line-height:1.1}
  .gold-rule {display:none}
  .dedication p {margin:5px auto 0;font-size:13px;letter-spacing:.04em;line-height:1.8}
- .dedication p br {display:none}
- .open-album {margin-top:9px;min-height:34px;padding:0 14px;gap:7px;font-size:12px;border-radius:4px}
+ .open-album {margin-top:15px;min-height:34px;padding:0 14px;gap:7px;font-size:12px;border-radius:4px}
  .open-album svg {width:16px;height:16px}
- .stage {top:clamp(185px,24svh,224px);bottom:91px;left:0;right:0}
+ .stage {top:clamp(164px,21.5svh,212px);bottom:91px;left:0;right:0}
  .postcard-footer {grid-row:4;min-height:80px;padding:0}
  .tree-tools {left:50%;bottom:max(23px,env(safe-area-inset-bottom));gap:6px}
  .toolbar button {padding:0 17px}.orbit-hint {font-size:10px}
@@ -113,7 +112,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {outline:2px s
 @media (max-height:640px) and (orientation:landscape) {
  .postcard {min-height:420px}.masthead{padding:20px 30px 0}.stage{top:3%;bottom:13%}.dedication {margin-left:8vw}
  .greeting {font-size:clamp(38px,6.6vw,80px);line-height:1.04}
- .dedication p {font-size:14px}.gold-rule{margin:14px 0 9px}.open-album{margin-top:13px;min-height:39px}
+ .dedication p {font-size:14px}.gold-rule{margin:14px 0 0}.open-album{margin-top:13px;min-height:39px}
  .postcard-footer{min-height:57px;padding-bottom:22px}.tree-tools{bottom:19px;gap:3px}.paper-frame{inset:9px}
 }
 @media (prefers-reduced-motion:reduce) {
@@ -122,6 +121,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {outline:2px s
 @media (max-width:760px) and (orientation:portrait) and (max-height:695px) {
  .postcard {min-height:530px}
  .masthead {padding-top:17px}.dedication{margin-top:12px}
- .stage {top:167px;bottom:77px}.tree-tools{bottom:max(15px,env(safe-area-inset-bottom))}
+ .stage {top:150px;bottom:77px}.tree-tools{bottom:max(15px,env(safe-area-inset-bottom))}
  .toolbar button{min-height:37px}
 }

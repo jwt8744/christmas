@@ -1,6 +1,6 @@
 # 冬日邮局 · Merry Christmas
 
-给你的一棵圣诞树。点开树正面的相框，就能读到涛涛写给宝宝的明信片。通过完整的礼物链接还可以翻看六张照片。
+点开树正面的相框，就能读到涛涛写给宝宝的明信片。通过完整的礼物链接还可以翻看六张照片。
 
 [打开公开圣诞礼物](https://captainland.icu/christmas/) · [备用地址](https://jwt8744.github.io/christmas/)
 
