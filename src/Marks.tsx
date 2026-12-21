@@ -1,5 +1,3 @@
-import type { CSSProperties } from 'react'
-
 const icons = {
   photo: <><rect x="3.5" y="3.5" width="16" height="16" rx="2" transform="rotate(-8 11 11)"/><path d="m6.5 14 3.1-4 2.5 2.6 2-2 2.9 3.4M7 16.5l10-1.4"/><circle cx="13.9" cy="7.5" r="1"/></>,
   hand: <path d="M7.3 12.4V6.6a1.45 1.45 0 0 1 2.9 0v4.6-6.6a1.45 1.45 0 0 1 2.9 0v6.3-5.2a1.4 1.4 0 0 1 2.8 0v5.6-3.7a1.4 1.4 0 0 1 2.8 0v5.7c0 4.8-2.1 7.4-6.1 7.4-2.6 0-4.1-1.1-5.5-3.1l-3.6-5a1.5 1.5 0 0 1 2.3-1.9l2.4 2.7"/>,
@@ -23,13 +21,4 @@ export function PostalMark() {
       <path d="m35.6 5.5.9 2.9 2.8.9-2.8.9-.9 2.9-.9-2.9-2.8-.9 2.8-.9z" fill="currentColor" stroke="none"/>
     </g>
   </svg>
-}
-
-export function Starlight() {
-  const stars = Array.from({length:76},(_,i)=>{
-    const fraction=(n:number)=>{const v=Math.sin((i+8)*n)*43758.5453;return v-Math.floor(v)}
-    const style={left:fraction(127.1)*100+'%',top:fraction(311.7)*100+'%',opacity:.14+fraction(81.1)*.48,'--p':(fraction(25.8)*5+2)+'s'} as CSSProperties
-    return <i className={i%12===0?'sky-cross':''} style={style} key={i}/>
-  })
-  return <div className="starlight" aria-hidden="true">{stars}</div>
 }

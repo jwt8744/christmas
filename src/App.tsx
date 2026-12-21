@@ -1,7 +1,8 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useAlbum } from './album'
-import { Icon, PostalMark, Starlight } from './Marks'
+import { Icon, PostalMark } from './Marks'
+import WinterSky from './WinterSky'
 import PhotoDialog from './PhotoDialog'
 import MusicPlayer from './MusicPlayer'
 import { useHandGestures } from './useHandGestures'
@@ -97,7 +98,7 @@ export default function App() {
   const handLabel=gestures.status==='active'?'关闭手势':gestures.status==='loading'?'取消开启':'开启手势'
 
   return <main className="postcard">
-    <Starlight/>
+    <WinterSky paused={!!active || help}/>
     <div aria-hidden="true" className="paper-frame"><i/><i/><i/><i/></div>
     <header className="masthead">
       <div className="wordmark"><PostalMark/><div><span>冬日邮局</span><small>WINTER POST</small></div></div>
