@@ -98,12 +98,24 @@ export async function renderAlbum(embedded: AlbumPhoto[]): Promise<{ blob: Blob;
   const ctx = canvas.getContext('2d', { alpha: false })
   if (!ctx) throw new Error('浏览器无法生成相册长图，请用 Safari 或 Chrome 打开。')
   ctx.font = '40px ' + handwriting
-  const captions = photos.map(photo => splitCaption(ctx, photo.caption))
-  const cardHeight = (rows: string[]) => 19 + photoWidth + 23 + 55 * rows.length + 20
   const gap = 44
   const headerHeight = 238
-  const height = headerHeight + captions.reduce((total, rows) => total + cardHeight(rows) + gap, 0) + 62
-  if (height > maxHeight) return { blob: offlineAlbum(photos), extension: 'html' }
+  const prints = []
+  let height = headerHeight + 62
+  // Lay out the prints first so only one full-size image needs decoding at a time.
+  for (const photo of photos) {
+    let ratio = photo.ratio
+    if (!ratio || ratio < 0 || !Number.isFinite(ratio)) {
+      const image = await loadPhoto(photo.src)
+      ratio = image.naturalWidth / image.naturalHeight
+    }
+    const imageHeight = Math.max(1, Math.round(photoWidth / ratio))
+    const rows = photo.caption ? splitCaption(ctx, photo.caption) : []
+    const frameHeight = 19 + imageHeight + 23 + 55 * rows.length + 20
+    height += frameHeight + gap
+    if (height > maxHeight) return { blob: offlineAlbum(photos), extension: 'html' }
+    prints.push({ photo, imageHeight, frameHeight, rows })
+  }
 
   canvas.width = width
   canvas.height = height
@@ -123,27 +135,21 @@ export async function renderAlbum(embedded: AlbumPhoto[]): Promise<{ blob: Blob;
 
   const left = (width - photoWidth) / 2
   let y = headerHeight
-  for (let i = 0; i < photos.length; i++) {
-    const photo = photos[i]
+  for (const { photo, imageHeight, frameHeight, rows } of prints) {
     const image = await loadPhoto(photo.src)
-    const rows = captions[i]
-    const h = cardHeight(rows)
     ctx.fillStyle = '#ded5c2'
-    ctx.fillRect(left - 15, y + 4, photoWidth + 36, h)
+    ctx.fillRect(left - 15, y + 4, photoWidth + 36, frameHeight)
     ctx.fillStyle = '#fffdf7'
-    ctx.fillRect(left - 18, y, photoWidth + 36, h)
+    ctx.fillRect(left - 18, y, photoWidth + 36, frameHeight)
     ctx.strokeStyle = '#c9bea7'
-    ctx.strokeRect(left - 17.5, y + .5, photoWidth + 35, h - 1)
-    const scale = Math.min(photoWidth / image.naturalWidth, photoWidth / image.naturalHeight)
-    const w = image.naturalWidth * scale
-    const ih = image.naturalHeight * scale
-    ctx.drawImage(image, left + (photoWidth - w) / 2, y + 19 + (photoWidth - ih) / 2, w, ih)
+    ctx.strokeRect(left - 17.5, y + .5, photoWidth + 35, frameHeight - 1)
+    ctx.drawImage(image, left, y + 19, photoWidth, imageHeight)
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.font = '40px ' + handwriting
     ctx.fillStyle = ink
-    rows.forEach((line, j) => ctx.fillText(line, width / 2, y + 19 + photoWidth + 48 + j * 55))
-    y += h + gap
+    rows.forEach((line, j) => ctx.fillText(line, width / 2, y + 19 + imageHeight + 48 + j * 55))
+    y += frameHeight + gap
   }
   decoration(ctx, y + 10)
   const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', .92))

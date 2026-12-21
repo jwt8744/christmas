@@ -3,4 +3,9 @@ import '@fontsource/libre-baskerville/latin-400.css'
 import App from './App'
 import './style.css'
 
-createRoot(document.getElementById('root')!).render(<App />)
+const root = createRoot(document.getElementById('root')!)
+function showGift() {
+  root.render(<App key={location.hash} />)
+}
+showGift()
+window.addEventListener('hashchange', showGift)

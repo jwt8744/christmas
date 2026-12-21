@@ -34,7 +34,7 @@ function Help({onClose}:{onClose:()=>void}) {
 }
 
 export default function App() {
-  const {photos,updatePhoto,exportAlbum,importAlbum} = useAlbum()
+  const {photos,exportAlbum,status,retry} = useAlbum()
   const [scattered,setScattered] = useState(false)
   const [showPhotos,setShowPhotos] = useState(true)
   const [activeId,setActiveId] = useState<string|null>(null)
@@ -59,7 +59,8 @@ export default function App() {
       if (showPhotos) openFront()
     },
   })
-  const active = photos.find(p=>p.id===activeId)
+  const activeIndex = photos.findIndex(photo => photo.id === activeId)
+  const active = photos[activeIndex]
   const onFront = useCallback((id:string)=>{front.current=id},[])
   const markReady = useCallback(()=>setReady(true),[])
   const useFlat = useCallback(()=>setFlat(true),[])
@@ -82,16 +83,16 @@ export default function App() {
     })
   }
   function openFront() {
+    if (status !== 'ready') return
     const id = photos.find(p => p.id === front.current)?.id
       ?? photos.find(p => p.id === 'taotao-postcard')?.id
       ?? photos[0]?.id
     if (id) {lastPointer.current=null;setShowPhotos(true);openPhoto(id)}
   }
   function advance(step:number) {
-    const i=photos.findIndex(p=>p.id===activeId)
-    setActiveId(photos[(i+step+photos.length)%photos.length].id)
+    setActiveId(photos[(activeIndex+step+photos.length)%photos.length].id)
   }
-  const sceneProps={scattered,showPhotos,photos,activeId,onSelect:openPhoto,onFrontChange:onFront,motionRef}
+  const sceneProps={scattered,showPhotos:showPhotos && status === 'ready',photos,activeId,onSelect:openPhoto,onFrontChange:onFront,motionRef}
   const handRunning=gestures.status==='active'||gestures.status==='loading'
   const handLabel=gestures.status==='active'?'关闭手势':gestures.status==='loading'?'取消开启':'开启手势'
 
@@ -120,7 +121,11 @@ export default function App() {
       <h1 className="greeting" lang="en"><span>Merry</span> <span>Christmas</span></h1>
       <div className="gold-rule" aria-hidden="true"><i/><b>✦</b><i/></div>
       <p>给你的一棵圣诞树。<br/>愿这个冬天，总有一盏灯为你亮着。</p>
-      <button ref={mainButton} className="open-album" onClick={openFront}><Icon name="photo" size={21}/>拆开照片</button>
+      {status === 'invalid' ? <p role="status">请打开收到的完整礼物链接。</p> :
+        <button ref={mainButton} className="open-album" disabled={status === 'loading'} onClick={status === 'error' ? retry : openFront}>
+          <Icon name="photo" size={21}/>
+          {status === 'loading' ? '正在加载照片…' : status === 'error' ? '照片加载失败，点此重试' : '拆开照片'}
+        </button>}
     </section>
     <footer className="postcard-footer">
       <div className="post-date" aria-label="2026 年 12 月 25 日"><span className="date-star" aria-hidden="true">✧</span><time dateTime="2026-12-25">DEC. 25 <i/> 2026</time></div>
@@ -136,6 +141,8 @@ export default function App() {
     {gestures.status!=='off' && !noticeHidden && <div className="hand-note" role="status"><span>{gestures.message || '正在开启手势…'}{gestures.status==='active'&& <small>张手散开 · 握拳成树 · 捏合看照片</small>}</span>
       <button className="small-round" aria-label="收起手势提示" onClick={()=>setNoticeHidden(true)}><Icon name="close" size={15}/></button></div>}
     {help && <Help onClose={()=>setHelp(false)}/>}
-    {active && <PhotoDialog photo={active} origin={photoOrigin.current} closing={closing} onAfterClose={finishClose} onClose={closePhoto} onNext={()=>advance(1)} onPrevious={()=>advance(-1)} onSave={(src,caption)=>updatePhoto(active.id,src,caption)} onExport={exportAlbum} onImport={importAlbum}/>}
+    {active && <PhotoDialog photo={active} position={activeIndex + 1} total={photos.length}
+      origin={photoOrigin.current} closing={closing} onAfterClose={finishClose} onClose={closePhoto}
+      onNext={()=>advance(1)} onPrevious={()=>advance(-1)} onExport={exportAlbum}/>}
   </main>
 }

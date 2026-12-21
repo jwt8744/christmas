@@ -4,8 +4,9 @@ import { OrbitControls } from '@react-three/drei'
 import { Bloom, EffectComposer } from '@react-three/postprocessing'
 import * as THREE from 'three'
 import { BASE, FLOOR, TAU, TIP, createFoliage, createJewels, createLights, createWire, radiusAt, starGeometry } from './treeGeometry'
+import type { AlbumPhoto as Photo } from './album'
+import { photoSlot, photoFrame } from './photoLayout'
 
-type Photo = { id: string; src: string; caption: string }
 export type TreeSceneProps = {
   scattered: boolean
   showPhotos: boolean
@@ -216,10 +217,9 @@ function Keepsakes({progress}: {progress:Progress}) {
   </>
 }
 
-function photoPosition(i:number,count:number,id:string) {
-  const t=count===1?0.51:0.81-0.71*i/(count-1)
-  const y=BASE+t*(TIP-BASE)
-  const angle=id==='taotao-postcard'?0:-0.57+i*2.40
+function photoPosition(i:number,count:number) {
+  const {fraction,angle}=photoSlot(i,count)
+  const y=BASE+fraction*(TIP-BASE)
   const radius=radiusAt(y)+0.16
   return {angle,position:new THREE.Vector3(Math.sin(angle)*radius,y,Math.cos(angle)*radius)}
 }
@@ -228,7 +228,8 @@ function usePaperTexture(photo:Photo) {
   const [texture,setTexture]=useState<THREE.CanvasTexture|null>(null)
   useEffect(()=>{
     const canvas=document.createElement('canvas')
-    canvas.width=320; canvas.height=376
+    const {width,height,imageWidth,imageHeight}=photoFrame(photo.ratio)
+    canvas.width=width; canvas.height=height
     const ctx=canvas.getContext('2d')
     if(!ctx)return
     const tex=new THREE.CanvasTexture(canvas)
@@ -237,17 +238,11 @@ function usePaperTexture(photo:Photo) {
     let alive=true
     const draw=(img?:HTMLImageElement)=>{
       if(!alive)return
-      ctx.fillStyle='#f8edda'; ctx.fillRect(0,0,320,376)
-      const box=288
-      ctx.fillStyle='#435e51'; ctx.fillRect(16,15,box,box)
-      if(img){
-        const d=Math.min(img.naturalWidth,img.naturalHeight)
-        ctx.drawImage(img,(img.naturalWidth-d)/2,(img.naturalHeight-d)/2,d,d,16,15,box,box)
-      }
+      ctx.fillStyle='#f8edda'; ctx.fillRect(0,0,width,height)
+      ctx.fillStyle='#435e51'; ctx.fillRect(16,15,imageWidth,imageHeight)
+      if(img)ctx.drawImage(img,16,15,imageWidth,imageHeight)
       ctx.fillStyle='#56483a'; ctx.font='20px Georgia, serif'; ctx.textAlign='center'; ctx.textBaseline='middle'
-      const caption = [...photo.caption]
-      while(caption.length>1 && ctx.measureText(caption.join('')).width>275)caption.pop()
-      ctx.fillText(caption.join(''),160,338,280)
+      ctx.fillText(photo.caption,width/2,height-38,imageWidth)
       tex.needsUpdate=true
     }
     draw()
@@ -255,7 +250,7 @@ function usePaperTexture(photo:Photo) {
     const img=new Image()
     img.crossOrigin='anonymous'; img.onload=()=>draw(img); img.src=photo.src
     return ()=>{alive=false; img.onload=null; tex.dispose()}
-  },[photo.src,photo.caption])
+  },[photo.src,photo.caption,photo.ratio])
   return texture
 }
 
@@ -287,10 +282,11 @@ function Frame({photo,index,count,progress,active,onSelect}: {photo:Photo;index:
   },[])
   useEffect(()=>()=>backTexture.dispose(),[backTexture])
   const texture=usePaperTexture(photo)
-  const {angle,position}=useMemo(()=>photoPosition(index,count,photo.id),[index,count,photo.id])
+  const {angle,position}=useMemo(()=>photoPosition(index,count),[index,count])
   const target=useMemo(()=>new THREE.Vector3(Math.sin(angle)*2.65,position.y*1.27,Math.cos(angle)*2.12),[angle,position])
   const normal=useMemo(()=>new THREE.Vector3(),[]), world=useMemo(()=>new THREE.Vector3(),[])
-  const width=count>10?0.35:0.47, height=width*376/320
+  const frame=photoFrame(photo.ratio), scale=(count>10?0.35:0.47)/320
+  const width=scale*frame.width, height=scale*frame.height
   const canvas=useThree(s=>s.gl.domElement)
   useEffect(()=>()=>{canvas.style.cursor=''},[canvas])
   useFrame(()=>{
@@ -340,7 +336,7 @@ function TreeWorld(props:TreeSceneProps) {
   const callbacks=useRef(props)
   callbacks.current=props
   const localCamera=useMemo(()=>new THREE.Vector3(),[])
-  const mounts=useMemo(()=>props.photos.map((photo,i)=>({id:photo.id,...photoPosition(i,props.photos.length,photo.id)})),[props.photos])
+  const mounts=useMemo(()=>props.photos.map((photo,i)=>({id:photo.id,...photoPosition(i,props.photos.length)})),[props.photos])
   useEffect(()=>{
     const query=matchMedia('(prefers-reduced-motion: reduce)')
     const change=()=>setStill(query.matches)

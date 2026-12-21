@@ -1,3 +1,4 @@
+import { photoSlot, photoFrame } from './photoLayout'
 import { useEffect, useRef } from 'react'
 import type { TreeSceneProps } from './TreeScene'
 
@@ -212,13 +213,15 @@ export default function FlatTree(props: Props) {
       })
       let frontScore=-Infinity,nextFront=''
       if(p.showPhotos) p.photos.forEach((photo,i)=>{
-        const t=p.photos.length===1?.51:.81-.71*i/(p.photos.length-1), y=base+t*(tip-base)
-        const a=photo.id==='taotao-postcard'?0:-.57+i*2.4
+        const {fraction,angle:a}=photoSlot(i,p.photos.length)
+        const y=base+fraction*(tip-base)
         const facing=Math.cos(a+angle)
         if(facing>frontScore){frontScore=facing;nextFront=photo.id}
         if(photo.id===p.activeId || facing<.04)return
         const q=project(mix(polar(a,radius(y)+.16,y),polar(a,2.5,y*1.21),progress))
-        const width=size*(p.photos.length>10?.36:.49)*(.43+.57*facing),height=size*(p.photos.length>10?.43:.58),tilt=Math.sin(1.8+i*2.3)*.16
+        const frame=photoFrame(photo.ratio), scale=size*(p.photos.length>10?.36:.49)/320
+        const scaleX=scale*(.43+.57*facing)
+        const width=frame.width*scaleX,height=frame.height*scale,tilt=Math.sin(1.8+i*2.3)*.16
         const key=photo.src
         let img=photos.get(key)
         if(!img){img=new Image();img.onload=()=>{if(alive)wake()};img.src=key;photos.set(key,img)}
@@ -226,10 +229,10 @@ export default function FlatTree(props: Props) {
           c.save();c.translate(q.x,q.y);c.rotate(tilt)
           c.fillStyle='rgba(8,15,11,.46)';c.fillRect(-width*.47,-height*.47,width,height)
           c.fillStyle='#f2e7d1';c.fillRect(-width/2,-height/2,width,height)
-          const iw=width*.88,ih=height*.73,top=-height*.45
+          const iw=frame.imageWidth*scaleX,ih=frame.imageHeight*scale,top=-height/2+15*scale
           c.fillStyle='#476557';c.fillRect(-iw/2,top,iw,ih)
-          if(img?.complete&&img.naturalWidth){const d=Math.min(img.naturalWidth,img.naturalHeight);c.drawImage(img,(img.naturalWidth-d)/2,(img.naturalHeight-d)/2,d,d,-iw/2,top,iw,ih)}
-          c.fillStyle='#524735';c.textAlign='center';c.textBaseline='middle';c.font=Math.max(3,height*.078)+'px Georgia, serif';c.fillText(Array.from(photo.caption).slice(0,12).join(''),0,height*.38,iw)
+          if(img?.complete&&img.naturalWidth)c.drawImage(img,-iw/2,top,iw,ih)
+          c.fillStyle='#524735';c.textAlign='center';c.textBaseline='middle';c.font=Math.max(3,height*.078)+'px Georgia, serif';c.fillText(photo.caption,0,height/2-38*scale,iw)
           c.fillStyle='#ba884d';c.fillRect(-width*.044,-height*.61,width*.09,height*.19)
           c.fillStyle='#e3b57c';c.fillRect(-width*.033,-height*.61,width*.021,height*.18)
           c.restore();hits.push({id:photo.id,x:q.x,y:q.y,width,height,tilt})
